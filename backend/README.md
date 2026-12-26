@@ -607,11 +607,19 @@ Lifecycle phases include earlier phases. Packaging success does not prove IT exe
 
 ## 13. Continuous integration
 
-Root [backend-ci.yml](../.github/workflows/backend-ci.yml) runs for pushes to `main` and PRs targeting `main`, `sprint_02` or `sprint_03`.
+Root [backend-ci.yml](../.github/workflows/backend-ci.yml) ("Backend CI/CD") runs for pushes to `main` and PRs targeting `main` or any `sprint_*` branch. It has three jobs:
+
+| Job | Runs for | Does |
+| --- | --- | --- |
+| `verify` | Every run | Full Maven verification and the report guard below; hands the executable JAR to `image` |
+| `image` | Every run, after `verify` | Builds [Dockerfile](Dockerfile) from that JAR and runs [the container smoke test](../ops/ci/container-smoke-test.sh) against the [teammate Compose stack](../ops/teammate/compose.yaml) |
+| `publish` | Pushes to `main` only, after `image` | Pushes the smoke-tested image to `ghcr.io/<owner>/capsuleai-backend` as `sha-<commit>` and (forward only) `main` |
+
+Nothing is deployed. Teammates run the published image with [ops/teammate](../ops/teammate/README.md). The complete guide, from concepts to troubleshooting, is [docs/engineering/ci-cd](../docs/engineering/ci-cd/README.md).
 
 The `verify` job uses Ubuntu 24.04, Temurin 21 and PowerShell run steps. It checks out source, caches Maven dependencies using the backend POM, checks Docker, then runs `bash ./mvnw --batch-mode --no-transfer-progress clean verify` from `backend`.
 
-A guard requires a named set of Surefire/Failsafe XML reports (foundation, architecture and the Sprint 1 Identity suites, including `SessionAuthorityOutageIT` and `IdentityOpenApiContractIT`), each with at least its stated test count and no failures/errors/skips. Reports upload as `backend-test-reports` even after failure; upload success cannot erase a failed build. Paths remain relative to the repository root. Permissions are read-only, checkout credentials are not persisted and the job timeout is 15 minutes. Testcontainers supplies PostgreSQL; CI does not start persistent Compose.
+A guard requires a named set of Surefire/Failsafe XML reports (foundation, architecture and the Sprint 1 Identity suites, including `SessionAuthorityOutageIT` and `IdentityOpenApiContractIT`), each with at least its stated test count and no failures/errors/skips. Reports upload as `backend-test-reports` even after failure; upload success cannot erase a failed build. Paths remain relative to the repository root. Permissions are read-only (only `publish` adds `packages: write`), checkout credentials are not persisted and the `verify` timeout is 20 minutes. Testcontainers supplies PostgreSQL for the tests; the `image` job's smoke test starts a disposable Compose project and removes it afterwards.
 
 **Baseline evidence:** [PR #1](https://github.com/luubinhdeptrai/CapsuleAI/pull/1) merged at `f0a6480`. Its [main-branch run](https://github.com/luubinhdeptrai/CapsuleAI/actions/runs/39603004558) completed successfully through Docker/build/report guard/upload, inspected on 2026-10-21. Check the latest relevant revision for later changes. Hosted CI does not verify a developer's private local credentials.
 

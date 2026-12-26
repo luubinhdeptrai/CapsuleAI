@@ -1,18 +1,43 @@
-name: Backend verification
+# Backend CI/CD: verify -> image -> publish.
+#
+#   verify   Every run. Full Maven verification (unit, architecture and integration tests with Testcontainers),
+#            the required-test-report guard, and the executable JAR handed to the next job.
+#   image    Every run, after verify passed. Builds the Docker image from that exact JAR (no second Maven
+#            build) and smoke-tests it with the teammate Compose stack (ops/ci/container-smoke-test.sh).
+#   publish  Only for pushes to main in the upstream repository, after image passed. Pushes the very image
+#            that was smoke-tested (same image ID) to ghcr.io as sha-<commit> and, moving forward only, main.
+#
+# Nothing is deployed anywhere: the pipeline ends when the verified image is in GitHub Container Registry.
+# Guide: docs/engineering/ci-cd/README.md
+name: Backend CI/CD
 
 on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, sprint_02, sprint_03, sprint_04]
+    # Any sprint integration branch (sprint_01_security, sprint_05, ...) without editing this file each sprint.
+    branches: [main, "sprint_*"]
 
+# Least privilege by default: read the repository, nothing else. Only the publish job adds packages: write.
 permissions:
   contents: read
+
+# A new push to a pull request cancels that pull request's older, now irrelevant run. Pushes to main each get
+# their own group (run_id), so no main run is ever cancelled here; the publish job serializes itself below.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Local-only name of the image under test inside a job; it never leaves the runner under this name.
+  CANDIDATE_IMAGE: capsuleai-backend:candidate
 
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # The full suite (1,174 tests) took about 12 minutes on a developer laptop on 2026-12-26. 20 minutes keeps
+    # headroom on hosted runners while still stopping a hung build early.
+    timeout-minutes: 20
 
     defaults:
       run:
@@ -20,11 +45,11 @@ jobs:
         shell: pwsh
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
@@ -218,10 +243,262 @@ jobs:
 
       - name: Retain test reports
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: backend-test-reports
           path: |
             backend/target/surefire-reports/
             backend/target/failsafe-reports/
           if-no-files-found: error
+
+      # Build once, promote the same artifact: the image job uses this exact JAR instead of building again.
+      - name: Require exactly one verified executable JAR
+        run: |
+          $jars = @(Get-ChildItem -LiteralPath 'target' -File |
+            Where-Object { $_.Name -like 'capsuleai-backend-*.jar' })
+          if ($jars.Count -ne 1) {
+            throw "Expected exactly one target/capsuleai-backend-*.jar, found $($jars.Count)"
+          }
+          $sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $jars[0].FullName).Hash.ToLowerInvariant()
+          Write-Host "$($jars[0].Name): $($jars[0].Length) bytes, sha256 $sha256"
+
+      - name: Hand the verified JAR to the image job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-executable-jar
+          path: backend/target/capsuleai-backend-*.jar
+          if-no-files-found: error
+          # Only needed by later jobs of this run (and re-runs of them on the same day). Short retention keeps
+          # artifact storage, which shares a quota with GitHub Packages on private repositories, low.
+          retention-days: 1
+
+  image:
+    name: Build and smoke-test image
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        shell: bash
+
+    outputs:
+      # The tested image's ID. The publish job refuses to push anything with a different ID.
+      image-id: ${{ steps.build.outputs.image-id }}
+
+    steps:
+      # Only for the Dockerfile, the smoke test and the teammate Compose file; no Java is compiled here.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the verified JAR
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-executable-jar
+          path: backend/target
+
+      - name: Build the image from the verified JAR
+        id: build
+        run: |
+          ls -l backend/target/
+          # --pull: always start from the newest eclipse-temurin:21-jre-noble (security fixes).
+          # --provenance=false: one plain single-platform image, identical after docker save/load.
+          # Labels connect the GHCR package to this repository and record the exact source revision.
+          docker build \
+            --pull \
+            --provenance=false \
+            --file backend/Dockerfile \
+            --tag "$CANDIDATE_IMAGE" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.version=sha-$GITHUB_SHA" \
+            --label "org.opencontainers.image.created=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            backend
+          image_id="$(docker image inspect --format '{{.Id}}' "$CANDIDATE_IMAGE")"
+          echo "image-id=$image_id" >> "$GITHUB_OUTPUT"
+          docker image ls "$CANDIDATE_IMAGE"
+
+      - name: Smoke-test the image with the teammate Compose stack
+        run: bash ops/ci/container-smoke-test.sh "$CANDIDATE_IMAGE"
+
+      - name: Summarize the verified image
+        run: |
+          {
+            echo "## Backend image verified"
+            echo ""
+            echo "| Item | Value |"
+            echo "| --- | --- |"
+            echo "| Revision | \`$GITHUB_SHA\` |"
+            echo "| Image ID | \`${{ steps.build.outputs.image-id }}\` |"
+            echo "| Size | $(docker image inspect --format '{{.Size}}' "$CANDIDATE_IMAGE" | numfmt --to=iec) |"
+            echo ""
+            if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
+              echo "This image is handed to the **publish** job unchanged."
+            else
+              echo "Not published: only pushes to \`main\` publish images (this run: \`$GITHUB_EVENT_NAME\`)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Same condition as the publish job (keep both in sync).
+      - name: Save the verified image for the publish job
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.fork
+        run: docker save --output "$RUNNER_TEMP/capsuleai-backend-image.tar" "$CANDIDATE_IMAGE"
+
+      - name: Hand the verified image to the publish job
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.fork
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capsuleai-backend-image
+          path: ${{ runner.temp }}/capsuleai-backend-image.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish image to GHCR
+    needs: image
+    # Pushes to main of the upstream repository only: never pull requests, other branches or forks.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.fork
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    # The only job that may write packages. GITHUB_TOKEN is a temporary token GitHub creates for this job;
+    # no personal access token or repository secret is needed.
+    permissions:
+      contents: read
+      packages: write
+
+    # One publication at a time, so the "only move main forward" check below cannot race. GitHub keeps at most
+    # one waiting job per group: if a third publication arrives, the older waiting one is cancelled (main still
+    # ends at the newest commit; re-run the cancelled run if that commit's sha- tag is needed).
+    concurrency:
+      group: ghcr-publish-${{ github.repository }}
+      cancel-in-progress: false
+
+    defaults:
+      run:
+        shell: bash
+
+    env:
+      EXPECTED_IMAGE_ID: ${{ needs.image.outputs.image-id }}
+
+    steps:
+      # Full history so that "is the commit main currently points to an ancestor of this one?" can be answered.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Download the verified image
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: capsuleai-backend-image
+          path: ${{ runner.temp }}
+
+      - name: Load the image and confirm it is the one that passed the smoke test
+        run: |
+          docker load --input "$RUNNER_TEMP/capsuleai-backend-image.tar"
+          rm -f "$RUNNER_TEMP/capsuleai-backend-image.tar"
+          loaded_id="$(docker image inspect --format '{{.Id}}' "$CANDIDATE_IMAGE")"
+          if [ "$loaded_id" != "$EXPECTED_IMAGE_ID" ]; then
+            echo "::error::Loaded image $loaded_id is not the smoke-tested image $EXPECTED_IMAGE_ID"
+            exit 1
+          fi
+          echo "Image ID matches the smoke-tested image: $loaded_id"
+
+      - name: Determine the registry image name
+        run: |
+          # ghcr.io/<owner>/capsuleai-backend; image names must be lowercase, GitHub owner names need not be.
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/capsuleai-backend" >> "$GITHUB_ENV"
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push the commit tag
+        id: commit-tag
+        run: |
+          docker tag "$CANDIDATE_IMAGE" "$IMAGE:sha-$GITHUB_SHA"
+          docker push "$IMAGE:sha-$GITHUB_SHA"
+          # Read back what the registry now serves: its digest and the revision label.
+          digest="$(docker buildx imagetools inspect "$IMAGE:sha-$GITHUB_SHA" --format '{{.Manifest.Digest}}')"
+          revision="$(docker buildx imagetools inspect "$IMAGE:sha-$GITHUB_SHA" \
+            --format '{{ index .Image.Config.Labels "org.opencontainers.image.revision" }}')"
+          if [ "$revision" != "$GITHUB_SHA" ]; then
+            echo "::error::Registry reports revision '$revision' for sha-$GITHUB_SHA"
+            exit 1
+          fi
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "Published $IMAGE:sha-$GITHUB_SHA ($digest)"
+
+      - name: Move the main tag (forward only)
+        id: main-tag
+        run: |
+          # Runs can finish out of order (or an old run can be re-run). main moves only if the commit it
+          # currently points to is this commit or one of its ancestors, so it never goes back in history.
+          if current="$(docker buildx imagetools inspect "$IMAGE:main" \
+              --format '{{ index .Image.Config.Labels "org.opencontainers.image.revision" }}' 2>&1)"; then
+            :
+          elif grep -qiE 'not found|manifest unknown' <<<"$current"; then
+            echo "No main tag exists yet: this is the first publication."
+            current=""
+          else
+            echo "::error::Could not read the current main tag: $current"
+            exit 1
+          fi
+
+          move=false
+          if [ -z "$current" ] || [ "$current" = "<no value>" ]; then
+            move=true
+          elif ! git cat-file -e "$current^{commit}" 2>/dev/null; then
+            echo "::warning::main points to unknown commit $current (history rewritten?); replacing it."
+            move=true
+          elif git merge-base --is-ancestor "$current" "$GITHUB_SHA"; then
+            move=true
+          else
+            echo "::notice::main already points to $current, which is newer than $GITHUB_SHA; main is unchanged."
+          fi
+
+          if [ "$move" = true ]; then
+            docker tag "$CANDIDATE_IMAGE" "$IMAGE:main"
+            docker push "$IMAGE:main"
+          fi
+          echo "moved=$move" >> "$GITHUB_OUTPUT"
+          echo "previous=$current" >> "$GITHUB_OUTPUT"
+
+      - name: Summarize the publication
+        env:
+          DIGEST: ${{ steps.commit-tag.outputs.digest }}
+          MAIN_MOVED: ${{ steps.main-tag.outputs.moved }}
+          MAIN_PREVIOUS: ${{ steps.main-tag.outputs.previous }}
+        run: |
+          if [ "$MAIN_MOVED" = true ]; then
+            main_status="moved to this build (previously: \`${MAIN_PREVIOUS:-none}\`)"
+          else
+            main_status="unchanged: it already points to the newer commit \`$MAIN_PREVIOUS\`"
+          fi
+          {
+            echo "## Backend image published to GHCR"
+            echo ""
+            echo "| Item | Value |"
+            echo "| --- | --- |"
+            echo "| Commit | \`$GITHUB_SHA\` |"
+            echo "| Commit tag | \`$IMAGE:sha-$GITHUB_SHA\` |"
+            echo "| Digest | \`$DIGEST\` |"
+            echo "| \`main\` tag | $main_status |"
+            echo ""
+            echo "### Pull this build"
+            echo ""
+            echo '```bash'
+            echo "docker login ghcr.io -u <your-github-username>   # once; password = classic PAT with read:packages"
+            echo "docker pull $IMAGE:sha-$GITHUB_SHA"
+            echo "docker pull $IMAGE@$DIGEST   # exact content, immune to tag changes"
+            echo "docker pull $IMAGE:main      # newest verified main build"
+            echo '```'
+            echo ""
+            echo "Teammate stack (ops/teammate): set \`CAPSULEAI_BACKEND_TAG=sha-$GITHUB_SHA\` in \`.env\` to run exactly this build."
+          } >> "$GITHUB_STEP_SUMMARY"

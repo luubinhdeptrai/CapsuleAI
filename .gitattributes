@@ -1,3 +1,5 @@
 * text=auto
 /backend/mvnw text eol=lf
 /backend/mvnw.cmd text eol=crlf
+# Shell scripts run on Linux CI runners, WSL and Git Bash: CRLF would break them.
+*.sh text eol=lf
