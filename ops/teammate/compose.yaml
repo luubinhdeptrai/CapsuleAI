@@ -1,0 +1,111 @@
+# CapsuleAI backend for local development by teammates: the published backend image from GitHub Container
+# Registry plus the services it needs. No Java, Maven or source code is required.
+#
+# Quick start (Windows PowerShell, from this directory):
+#   powershell -ExecutionPolicy Bypass -File .\capsuleai.ps1 init    # once: creates .env with random secrets
+#   powershell -ExecutionPolicy Bypass -File .\capsuleai.ps1 start
+# Equivalent plain commands (any shell, after creating .env):
+#   docker compose up --detach --wait --wait-timeout 300
+#
+# Inside the Compose network, services reach each other by service name (postgres, mailpit, s3mock):
+# "localhost" inside a container means that container itself. Only the ports listed under "ports" are
+# reachable from your computer, and only on 127.0.0.1 unless you change BACKEND_BIND_ADDRESS.
+#
+# CI also runs this file: the backend image smoke test (ops/ci/container-smoke-test.sh) starts this exact
+# stack with the image under test before anything is published. Keep it working without a .env file
+# apart from the two required secrets.
+
+name: capsuleai-teammate
+
+# Bounded container logs (Docker keeps them otherwise forever while a container exists).
+x-logging: &bounded-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    # Same PostgreSQL version as the developer stack (compose.yaml at the repository root) and CI.
+    image: postgres:17.11-bookworm
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-capsuleai}
+      POSTGRES_USER: ${POSTGRES_USER:-capsuleai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is empty. Run "capsuleai.ps1 init" or set it in .env}
+    ports:
+      # Optional: lets pgAdmin or psql on this computer connect (localhost:5434 by default).
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5434}:5432"
+    volumes:
+      # Named volume: the database survives stop/start, down/up and image updates. Only "down --volumes"
+      # (or "capsuleai.ps1 reset-data") deletes it.
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    logging: *bounded-logging
+
+  mailpit:
+    # Local SMTP sink: password-reset emails are captured here, never delivered to real mailboxes.
+    # Read them at http://localhost:8025. The backend sends to mailpit:1025 inside the network.
+    image: axllent/mailpit:v1.27.11
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_HOST_PORT:-8025}:8025"
+    logging: *bounded-logging
+
+  s3mock:
+    # Local S3-compatible storage for garment photos (development only, not the production provider).
+    # The backend reaches it at http://s3mock:9090; it is not published to your computer.
+    image: adobe/s3mock:5.1.0
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: capsuleai-photos-local
+      # Keep photos in a named volume so they survive restarts like the database rows that reference them.
+      COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /s3mockroot
+      COM_ADOBE_TESTING_S3MOCK_STORE_RETAIN_FILES_ON_EXIT: "true"
+    volumes:
+      - s3mockdata:/s3mockroot
+    logging: *bounded-logging
+
+  backend:
+    # Select a version with CAPSULEAI_BACKEND_TAG in .env: "main" (newest verified main build) or
+    # "sha-<full commit SHA>" (one exact build). Append "@sha256:<digest>" to pin the exact image content.
+    image: ${CAPSULEAI_BACKEND_IMAGE:-ghcr.io/luubinhdeptrai/capsuleai-backend}:${CAPSULEAI_BACKEND_TAG:-main}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+      s3mock:
+        condition: service_started
+    environment:
+      # The "local" profile is the development configuration (Mailpit, S3Mock, weather off, custom-scheme
+      # reset links). The values below replace its "localhost" defaults with the Compose service names.
+      SPRING_PROFILES_ACTIVE: local
+      CAPSULE_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-capsuleai}
+      CAPSULE_DB_USER: ${POSTGRES_USER:-capsuleai}
+      CAPSULE_DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is empty. Run "capsuleai.ps1 init" or set it in .env}
+      # Base64 of at least 32 random bytes. Changing it only invalidates existing access tokens.
+      CAPSULE_JWT_SIGNING_SECRET: ${CAPSULE_JWT_SIGNING_SECRET:?CAPSULE_JWT_SIGNING_SECRET is empty. Run "capsuleai.ps1 init" or set it in .env}
+      CAPSULE_MAIL_HOST: mailpit
+      CAPSULE_MAIL_PORT: "1025"
+      CAPSULE_PHOTO_ENDPOINT: http://s3mock:9090
+      CAPSULE_PHOTO_BUCKET: capsuleai-photos-local
+      # Exact browser origins allowed to call the API (comma-separated scheme://host[:port]). Native mobile
+      # apps send no Origin and need no entry. The default is never empty, so the backend's own default
+      # list is not accidentally replaced by "no origins".
+      CAPSULE_CORS_ALLOWED_ORIGINS: ${CAPSULE_CORS_ALLOWED_ORIGINS:-https://editor.swagger.io}
+      CAPSULE_PASSWORD_RESET_LINK: ${CAPSULE_PASSWORD_RESET_LINK:-capsuleai://reset-password}
+      # Open-Meteo terms of use are not reviewed for this project: keep the real weather provider off.
+      CAPSULE_WEATHER_ENABLED: ${CAPSULE_WEATHER_ENABLED:-false}
+    ports:
+      # 127.0.0.1 = reachable only from this computer. Set BACKEND_BIND_ADDRESS=0.0.0.0 in .env only to test
+      # from a phone on your local network (see README).
+      - "${BACKEND_BIND_ADDRESS:-127.0.0.1}:${BACKEND_HOST_PORT:-8080}:8080"
+    # Longer than Spring Boot's 30-second graceful-shutdown phase, so "stop" never has to force-kill it.
+    stop_grace_period: 45s
+    logging: *bounded-logging
+
+volumes:
+  pgdata:
+  s3mockdata:

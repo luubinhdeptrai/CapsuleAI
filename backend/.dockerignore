@@ -1,0 +1,10 @@
+# Docker build context = the backend directory (docker build ... backend).
+#
+# The Dockerfile only copies the executable JAR that Maven verified, so this file is an allowlist:
+# exclude everything, then let exactly that JAR back in. This keeps sources, tests, reports, logs,
+# IDE files, local configuration and any secrets out of the build context and therefore out of the image,
+# and makes the context small (one ~40 MB file instead of the whole project).
+#
+# Note: target/capsuleai-backend-*.jar does not match target/*.jar.original (the non-executable JAR).
+**
+!target/capsuleai-backend-*.jar
