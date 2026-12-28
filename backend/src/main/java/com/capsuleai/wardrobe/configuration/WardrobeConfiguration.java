@@ -5,8 +5,10 @@ import com.capsuleai.wardrobe.adapter.out.persistence.JdbcGarmentRepository;
 import com.capsuleai.wardrobe.adapter.out.persistence.JdbcPhotoUploadRepository;
 import com.capsuleai.wardrobe.adapter.out.persistence.JdbcWardrobeSearchRepository;
 import com.capsuleai.wardrobe.adapter.out.persistence.SpringWardrobeTransactions;
+import com.capsuleai.wardrobe.api.CurrentWardrobeModelInputs;
 import com.capsuleai.wardrobe.application.AddGarmentService;
 import com.capsuleai.wardrobe.application.BrowseWardrobeService;
+import com.capsuleai.wardrobe.application.CurrentWardrobeModelInputsService;
 import com.capsuleai.wardrobe.application.InspectGarmentService;
 import com.capsuleai.wardrobe.application.ReviseGarmentService;
 import com.capsuleai.wardrobe.application.SearchWardrobeService;
@@ -52,6 +54,12 @@ public class WardrobeConfiguration {
     @Bean
     BrowseWardrobeService browseWardrobeService(GarmentRepository garments) {
         return new BrowseWardrobeService(garments);
+    }
+
+    /** The published wardrobe query for the outfit model. */
+    @Bean
+    CurrentWardrobeModelInputs currentWardrobeModelInputs(GarmentRepository garments) {
+        return new CurrentWardrobeModelInputsService(garments);
     }
 
     @Bean
