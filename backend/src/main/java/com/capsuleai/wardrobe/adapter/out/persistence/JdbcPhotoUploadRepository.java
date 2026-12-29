@@ -159,6 +159,20 @@ public final class JdbcPhotoUploadRepository implements PhotoUploadRepository {
     }
 
     @Override
+    public boolean detachAndDiscard(UUID photoUploadId, UUID garmentId, Instant discardedAt) {
+        return jdbc.sql("""
+                        UPDATE wardrobe.wardrobe_photo_upload
+                        SET status = 'DISCARDED', garment_id = NULL, attached_at = NULL,
+                            discarded_at = :discardedAt, next_cleanup_at = :discardedAt
+                        WHERE id = :id AND garment_id = :garmentId AND status = 'ATTACHED'
+                        """)
+                .param("id", photoUploadId)
+                .param("garmentId", garmentId)
+                .param("discardedAt", toDatabase(discardedAt))
+                .update() == 1;
+    }
+
+    @Override
     public int expireDue(Instant now, Duration inFlightFence, int limit) {
         return jdbc.sql("""
                         UPDATE wardrobe.wardrobe_photo_upload

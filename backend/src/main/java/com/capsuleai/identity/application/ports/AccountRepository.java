@@ -23,6 +23,9 @@ public interface AccountRepository {
     /** @return the account registered for this normalized email, if any */
     Optional<Account> findByEmail(EmailAddress email);
 
+    /** @return the account with this id, if any */
+    Optional<Account> findById(UUID accountId);
+
     /**
      * Reads the account's current password hash and holds a SHARED lock on the
      * account until the surrounding transaction ends. A concurrent password reset

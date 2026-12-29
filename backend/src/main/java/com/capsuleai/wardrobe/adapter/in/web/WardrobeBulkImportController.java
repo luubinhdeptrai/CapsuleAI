@@ -1,13 +1,16 @@
 package com.capsuleai.wardrobe.adapter.in.web;
 
 import com.capsuleai.identity.api.AuthenticatedAccount;
+import com.capsuleai.wardrobe.adapter.in.web.BulkImportReviewResponse.BulkImportReviewItemResponse;
 import com.capsuleai.wardrobe.application.AcceptBulkImportItemService;
 import com.capsuleai.wardrobe.application.BulkImportCreation;
+import com.capsuleai.wardrobe.application.BulkImportReviewService;
 import com.capsuleai.wardrobe.application.BulkImportService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -29,11 +32,14 @@ public class WardrobeBulkImportController {
 
     private final BulkImportService bulkImportService;
     private final AcceptBulkImportItemService acceptBulkImportItemService;
+    private final BulkImportReviewService bulkImportReviewService;
 
     public WardrobeBulkImportController(BulkImportService bulkImportService,
-                                        AcceptBulkImportItemService acceptBulkImportItemService) {
+                                        AcceptBulkImportItemService acceptBulkImportItemService,
+                                        BulkImportReviewService bulkImportReviewService) {
         this.bulkImportService = bulkImportService;
         this.acceptBulkImportItemService = acceptBulkImportItemService;
+        this.bulkImportReviewService = bulkImportReviewService;
     }
 
     /** 201 when this request started the batch; 200 with the same batch for a repeated start. */
@@ -87,5 +93,42 @@ public class WardrobeBulkImportController {
                                              @PathVariable String batchId,
                                              @RequestBody BulkImportStopRequest request) {
         return BulkImportResponse.from(bulkImportService.stop(owner.accountId(), batchId, request.confirmed()));
+    }
+
+    @GetMapping("/{batchId}/queue")
+    public BulkImportQueueResponse queue(@AuthenticationPrincipal AuthenticatedAccount owner,
+                                         @PathVariable String batchId) {
+        return BulkImportQueueResponse.from(bulkImportReviewService.queue(owner.accountId(), batchId));
+    }
+
+    @GetMapping("/{batchId}/review")
+    public BulkImportReviewResponse review(@AuthenticationPrincipal AuthenticatedAccount owner,
+                                           @PathVariable String batchId) {
+        return BulkImportReviewResponse.from(bulkImportReviewService.review(owner.accountId(), batchId));
+    }
+
+    @PostMapping("/{batchId}/items/{itemId}/analyze")
+    public BulkImportReviewItemResponse analyzeItem(@AuthenticationPrincipal AuthenticatedAccount owner,
+                                                    @PathVariable String batchId,
+                                                    @PathVariable String itemId) {
+        return BulkImportReviewItemResponse.from(
+                bulkImportReviewService.analyzeItem(owner.accountId(), batchId, itemId));
+    }
+
+    @PatchMapping("/{batchId}/items/{itemId}/review")
+    public BulkImportReviewItemResponse updateReview(@AuthenticationPrincipal AuthenticatedAccount owner,
+                                                     @PathVariable String batchId,
+                                                     @PathVariable String itemId,
+                                                     @RequestBody BulkImportReviewUpdateRequest request) {
+        return BulkImportReviewItemResponse.from(
+                bulkImportReviewService.updateReview(request.toCommand(owner.accountId(), batchId, itemId)));
+    }
+
+    @PostMapping("/{batchId}/acceptance")
+    public BulkImportBatchAcceptanceResponse acceptBatch(@AuthenticationPrincipal AuthenticatedAccount owner,
+                                                         @PathVariable String batchId,
+                                                         @RequestBody BulkImportBatchAcceptanceRequest request) {
+        return BulkImportBatchAcceptanceResponse.from(
+                acceptBulkImportItemService.acceptBatch(request.toCommand(owner.accountId(), batchId)));
     }
 }

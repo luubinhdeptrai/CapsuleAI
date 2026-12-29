@@ -1,17 +1,23 @@
 package com.capsuleai.wardrobe.configuration;
 
+import com.capsuleai.wardrobe.adapter.out.ai.ImagePixelGarmentPhotoAnalyzer;
 import com.capsuleai.wardrobe.adapter.out.imaging.HeifDecoder;
 import com.capsuleai.wardrobe.adapter.out.imaging.ImageIoPhotoInspector;
+import com.capsuleai.wardrobe.adapter.out.persistence.JdbcAiPhotoDraftRepository;
 import com.capsuleai.wardrobe.adapter.out.persistence.JdbcGarmentPhotoAttachmentRepository;
 import com.capsuleai.wardrobe.adapter.out.storage.S3PhotoStorage;
+import com.capsuleai.wardrobe.application.AiPhotoDraftService;
 import com.capsuleai.wardrobe.application.AttachGarmentPhotoService;
 import com.capsuleai.wardrobe.application.CancelPhotoUploadService;
 import com.capsuleai.wardrobe.application.GarmentPhotoContentService;
 import com.capsuleai.wardrobe.application.InspectGarmentService;
 import com.capsuleai.wardrobe.application.PhotoUploadCleanupService;
 import com.capsuleai.wardrobe.application.PhotoUploadPolicy;
+import com.capsuleai.wardrobe.application.ReplaceGarmentPhotoService;
 import com.capsuleai.wardrobe.application.StagePhotoUploadService;
 import com.capsuleai.wardrobe.application.ViewPhotoUploadService;
+import com.capsuleai.wardrobe.application.ports.AiPhotoDraftRepository;
+import com.capsuleai.wardrobe.application.ports.GarmentPhotoAnalyzer;
 import com.capsuleai.wardrobe.application.ports.GarmentPhotoAttachmentRepository;
 import com.capsuleai.wardrobe.application.ports.PhotoInspector;
 import com.capsuleai.wardrobe.application.ports.PhotoStorage;
@@ -138,6 +144,34 @@ public class WardrobePhotoConfiguration {
                                                         WardrobeTransactions wardrobeTransactions, Clock clock) {
         return new AttachGarmentPhotoService(garmentPhotoAttachmentRepository, photoUploadRepository,
                 wardrobeTransactions, clock);
+    }
+
+    @Bean
+    ReplaceGarmentPhotoService replaceGarmentPhotoService(
+            GarmentPhotoAttachmentRepository garmentPhotoAttachmentRepository,
+            PhotoUploadRepository photoUploadRepository,
+            WardrobeTransactions wardrobeTransactions,
+            Clock clock) {
+        return new ReplaceGarmentPhotoService(garmentPhotoAttachmentRepository, photoUploadRepository,
+                wardrobeTransactions, clock);
+    }
+
+    @Bean
+    AiPhotoDraftRepository aiPhotoDraftRepository(JdbcClient jdbcClient) {
+        return new JdbcAiPhotoDraftRepository(jdbcClient);
+    }
+
+    @Bean
+    GarmentPhotoAnalyzer garmentPhotoAnalyzer(PhotoStorage photoStorage) {
+        return new ImagePixelGarmentPhotoAnalyzer(photoStorage);
+    }
+
+    @Bean
+    AiPhotoDraftService aiPhotoDraftService(AiPhotoDraftRepository aiPhotoDraftRepository,
+                                            PhotoUploadRepository photoUploadRepository,
+                                            GarmentPhotoAnalyzer garmentPhotoAnalyzer,
+                                            Clock clock) {
+        return new AiPhotoDraftService(aiPhotoDraftRepository, photoUploadRepository, garmentPhotoAnalyzer, clock);
     }
 
     private static boolean hasText(String value) {

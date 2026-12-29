@@ -125,6 +125,10 @@ tags:
     description: The authenticated user's own confirmed garments
   - name: PersonalContext
     description: The authenticated user's own declared preferences, optional context and location
+  - name: OutfitAdvice
+    description: Home feed, outfit evaluation/shuffle/feedback/save/try-on, wear history, profile summary, and stylist chat
+  - name: WardrobeIntelligence
+    description: Live wardrobe intelligence, capsule coverage, rotation balance, Wardrobe DNA, and gap actions
 
 # Every endpoint requires bearer authentication unless it
 # explicitly overrides this requirement with security: [].
@@ -132,6 +136,35 @@ security:
   - bearerAuth: []
 
 paths:
+  /api/v1/auth/me:
+    get:
+      tags:
+        - Identity
+      operationId: getCurrentAccountProfile
+      summary: Get the authenticated account's basic profile
+      description: |
+        Returns the authenticated account's identifier, normalized
+        email, optional display name, derived handle, and creation
+        timestamp. Requires a valid bearer access token and usable
+        login session.
+      responses:
+        "200":
+          description: The authenticated account's profile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountProfileResponse"
+              example:
+                accountId: "a61b2b35-8b7e-4c51-93d1-51d81a4d82e2"
+                email: "person@example.com"
+                displayName: "Person"
+                handle: "@person"
+                createdAt: "2026-11-03T10:00:00Z"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
   /api/v1/auth/registrations:
     post:
       tags:
@@ -717,6 +750,116 @@ paths:
             maxItems: 50
             items:
               $ref: "#/components/schemas/GarmentColorCode"
+        - name: subtype
+          in: query
+          required: false
+          description: Repeat for several subtypes (OR). Exact codes only.
+          style: form
+          explode: true
+          schema:
+            type: array
+            maxItems: 50
+            items:
+              $ref: "#/components/schemas/GarmentSubtypeCode"
+        - name: material
+          in: query
+          required: false
+          description: Repeat for several materials (OR). Exact codes only.
+          style: form
+          explode: true
+          schema:
+            type: array
+            maxItems: 50
+            items:
+              $ref: "#/components/schemas/GarmentMaterialCode"
+        - name: pattern
+          in: query
+          required: false
+          description: Repeat for several patterns (OR). Exact codes only.
+          style: form
+          explode: true
+          schema:
+            type: array
+            maxItems: 50
+            items:
+              $ref: "#/components/schemas/GarmentPatternCode"
+        - name: style
+          in: query
+          required: false
+          description: Repeat for several styles (OR). Exact codes only.
+          style: form
+          explode: true
+          schema:
+            type: array
+            maxItems: 50
+            items:
+              $ref: "#/components/schemas/GarmentStyleCode"
+        - name: fit
+          in: query
+          required: false
+          description: Repeat for several fits (OR). Exact codes only.
+          style: form
+          explode: true
+          schema:
+            type: array
+            maxItems: 50
+            items:
+              $ref: "#/components/schemas/GarmentFitCode"
+        - name: neckline
+          in: query
+          required: false
+          description: Repeat for several necklines (OR). Exact codes only.
+          style: form
+          explode: true
+          schema:
+            type: array
+            maxItems: 50
+            items:
+              $ref: "#/components/schemas/GarmentNecklineCode"
+        - name: sleeveLength
+          in: query
+          required: false
+          description: Repeat for several sleeve lengths (OR). Exact codes only.
+          style: form
+          explode: true
+          schema:
+            type: array
+            maxItems: 50
+            items:
+              $ref: "#/components/schemas/GarmentSleeveLengthCode"
+        - name: length
+          in: query
+          required: false
+          description: Repeat for several lengths (OR). Exact codes only.
+          style: form
+          explode: true
+          schema:
+            type: array
+            maxItems: 50
+            items:
+              $ref: "#/components/schemas/GarmentLengthCode"
+        - name: silhouette
+          in: query
+          required: false
+          description: Repeat for several silhouettes (OR). Exact codes only.
+          style: form
+          explode: true
+          schema:
+            type: array
+            maxItems: 50
+            items:
+              $ref: "#/components/schemas/GarmentSilhouetteCode"
+        - name: sort
+          in: query
+          required: false
+          description: Sort order for the wardrobe listing. Default NEWEST.
+          schema:
+            type: string
+            enum:
+              - NEWEST
+              - OLDEST
+              - BRAND_ASC
+            default: NEWEST
         - name: limit
           in: query
           required: false
@@ -759,6 +902,17 @@ paths:
                         brand: "Uniqlo"
                         recommendationEligibility: "NOT_EVALUATED"
                         createdAt: "2026-11-05T09:31:00.123456Z"
+                        hasPhoto: true
+                        displayName: "Navy T-Shirt — Uniqlo"
+                        materials: ["COTTON"]
+                        pattern: "SOLID"
+                        styles: ["CASUAL"]
+                        fit: "REGULAR"
+                        neckline: "ROUND"
+                        sleeveLength: "SHORT_SLEEVE"
+                        length: "HIP"
+                        silhouette: null
+                        revision: "1"
                       - id: "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d"
                         category: "SHOES"
                         subtype: null
@@ -766,6 +920,17 @@ paths:
                         brand: null
                         recommendationEligibility: "NOT_EVALUATED"
                         createdAt: "2026-11-05T09:30:00.123456Z"
+                        hasPhoto: false
+                        displayName: "Black Shoes"
+                        materials: []
+                        pattern: null
+                        styles: []
+                        fit: null
+                        neckline: null
+                        sleeveLength: null
+                        length: null
+                        silhouette: null
+                        revision: "1"
                     nextCursor: "djF8MjAyNi0xMS0wNVQwOTozMDowMC4xMjM0NTZafDlhOGI3YzZkLTVlNGYtNGEzYi04YzJkLTFlMGY5YThiN2M2ZA"
                     resultState: "HAS_RESULTS"
                     conditions:
@@ -1261,6 +1426,57 @@ paths:
         "503":
           $ref: "#/components/responses/Unavailable"
 
+  /api/v1/wardrobe/garments/{garmentId}/photo-replacement:
+    post:
+      tags:
+        - Wardrobe
+      operationId: replaceGarmentPhoto
+      summary: Replace an existing garment's photo (or attach one if absent)
+      description: |
+        Replaces the garment's current photo with the account's
+        READY, unexpired staged photo under the reviewed revision.
+        Advances the revision and transitions the previous photo
+        upload from ATTACHED to DISCARDED for cleanup. Repeating
+        the same garment and photo pair returns 200 without bumping
+        the revision.
+      parameters:
+        - name: garmentId
+          in: path
+          required: true
+          description: The garment id from the wardrobe overview or detail.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GarmentPhotoReplacementRequest"
+            example:
+              photoUploadId: "7c2e4b1a-9d3f-4e6a-8b5c-0a1b2c3d4e5f"
+              expectedRevision: "2"
+              confirmed: true
+      responses:
+        "200":
+          description: The photo is attached/replaced.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Garment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/AttachmentTargetNotFound"
+        "409":
+          $ref: "#/components/responses/AttachmentConflict"
+        "410":
+          $ref: "#/components/responses/GarmentNoLongerCurrent"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
   /api/v1/wardrobe/garments/{garmentId}/photo:
     get:
       tags:
@@ -1747,6 +1963,329 @@ paths:
         "503":
           $ref: "#/components/responses/Unavailable"
 
+  /api/v1/wardrobe/catalog:
+    get:
+      tags:
+        - Wardrobe
+      operationId: searchWardrobeCatalog
+      summary: Search the internal curated garment catalog
+      description: |
+        Read-only search over curated capsule wardrobe essentials.
+        category accepts the 8 GarmentCategory codes as well as ALL
+        and BOTTOMS (which maps to PANTS and SKIRTS).
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Optional search text.
+          schema:
+            type: string
+        - name: category
+          in: query
+          required: false
+          description: Exact GarmentCategory code, ALL, or BOTTOMS.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: Maximum items to return (1..100). Default 30.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 30
+      responses:
+        "200":
+          description: Matching catalog items.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogSearchResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/wardrobe/catalog/{catalogItemId}:
+    get:
+      tags:
+        - Wardrobe
+      operationId: getWardrobeCatalogItem
+      summary: Get one curated garment catalog item
+      parameters:
+        - name: catalogItemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The catalog item.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogItemResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Catalog item not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/wardrobe/ai-drafts:
+    post:
+      tags:
+        - Wardrobe
+      operationId: createAiPhotoDraft
+      summary: Analyze a staged photo into an unconfirmed AI garment draft
+      description: |
+        Runs pixel-based garment analysis on the owner's staged
+        READY photo upload and persists an unconfirmed AI draft.
+        Never creates garment ownership.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAiDraftRequest"
+            example:
+              photoUploadId: "7c2e4b1a-9d3f-4e6a-8b5c-0a1b2c3d4e5f"
+      responses:
+        "201":
+          description: The created AI draft.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiPhotoDraftResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/PhotoUploadNotFound"
+        "409":
+          $ref: "#/components/responses/PhotoUploadNotUsable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/wardrobe/ai-drafts/latest:
+    get:
+      tags:
+        - Wardrobe
+      operationId: getLatestAiPhotoDraft
+      summary: Get the owner's most recent AI photo draft
+      responses:
+        "200":
+          description: The latest AI photo draft.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiPhotoDraftResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: No AI draft exists for the account.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/wardrobe/ai-drafts/{draftId}:
+    get:
+      tags:
+        - Wardrobe
+      operationId: getAiPhotoDraft
+      summary: Get one AI photo draft owned by the account
+      parameters:
+        - name: draftId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The AI photo draft.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiPhotoDraftResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: AI draft not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/wardrobe/bulk-imports/{batchId}/queue:
+    get:
+      tags:
+        - Wardrobe
+      operationId: viewBulkImportQueue
+      summary: View processing queue progress for a bulk import batch
+      parameters:
+        - $ref: "#/components/parameters/BulkImportBatchId"
+      responses:
+        "200":
+          description: The batch queue progress.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkImportQueueResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/BulkImportNotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/wardrobe/bulk-imports/{batchId}/review:
+    get:
+      tags:
+        - Wardrobe
+      operationId: reviewBulkImportBatch
+      summary: Review AI photo drafts for items in a bulk import batch
+      description: |
+        Auto-analyzes any REVIEWABLE item with a READY linked photo
+        that does not yet have a draft, then returns the review list.
+      parameters:
+        - $ref: "#/components/parameters/BulkImportBatchId"
+      responses:
+        "200":
+          description: The batch review items and drafts.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkImportReviewResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/BulkImportNotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/wardrobe/bulk-imports/{batchId}/items/{itemId}/analyze:
+    post:
+      tags:
+        - Wardrobe
+      operationId: analyzeBulkImportItem
+      summary: Analyze or re-analyze the linked photo of a bulk import item
+      parameters:
+        - $ref: "#/components/parameters/BulkImportBatchId"
+        - $ref: "#/components/parameters/BulkImportItemId"
+      responses:
+        "200":
+          description: The analyzed review item and its draft.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkImportReviewItemResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/BulkImportNotFound"
+        "409":
+          $ref: "#/components/responses/BulkImportItemConflict"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/wardrobe/bulk-imports/{batchId}/items/{itemId}/review:
+    patch:
+      tags:
+        - Wardrobe
+      operationId: updateBulkImportItemReview
+      summary: Update selection or proposed attributes of a bulk import item draft
+      description: |
+        Only non-null fields are updated on the item's draft.
+        Controlled attribute codes are validated before any lookup.
+      parameters:
+        - $ref: "#/components/parameters/BulkImportBatchId"
+        - $ref: "#/components/parameters/BulkImportItemId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkImportReviewUpdateRequest"
+            example:
+              selected: true
+              category: "TOPS"
+              color: "NAVY"
+      responses:
+        "200":
+          description: The updated review item.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkImportReviewItemResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/BulkImportNotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/wardrobe/bulk-imports/{batchId}/acceptance:
+    post:
+      tags:
+        - Wardrobe
+      operationId: acceptBulkImportBatch
+      summary: Accept multiple reviewed bulk import items atomically
+      description: |
+        Accepts multiple reviewed items inside a single transaction.
+        Any conflict or unusable photo rolls back the whole batch
+        acceptance. Required fields (confirmed, items, and per-item
+        itemId, expectedRevision, category, color) are validated
+        before any database lookup.
+      parameters:
+        - $ref: "#/components/parameters/BulkImportBatchId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkImportBatchAcceptanceRequest"
+            example:
+              confirmed: true
+              items:
+                - itemId: "7c2e4b1a-9d3f-4e6a-8b5c-0a1b2c3d4e5f"
+                  expectedRevision: "2"
+                  category: "TOPS"
+                  color: "NAVY"
+      responses:
+        "200":
+          description: The updated batch and accepted garments.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkImportBatchAcceptanceResponse"
+        "400":
+          $ref: "#/components/responses/BulkImportRejected"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/BulkImportNotFound"
+        "409":
+          $ref: "#/components/responses/BulkImportItemConflict"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
   /api/v1/personal-context/preferences:
     get:
       tags:
@@ -1981,6 +2520,889 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "409":
           $ref: "#/components/responses/RevisionConflict"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/personal-context/app-preferences:
+    get:
+      tags:
+        - PersonalContext
+      operationId: viewAppPreferences
+      summary: The account's app preferences
+      description: |
+        Always 200. Returns defaults (CELSIUS, true, false, "08:00",
+        null, null, revision: null) when never saved.
+      responses:
+        "200":
+          description: The current app preferences.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppPreferencesResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    patch:
+      tags:
+        - PersonalContext
+      operationId: reviseAppPreferences
+      summary: Create or revise the account's app preferences
+      description: |
+        Presence-aware PATCH protected by expectedRevision (required;
+        use null before the first save). Omitted fields keep their
+        current values; null clears clothingSize or fitPreference.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppPreferencesRevisionRequest"
+            examples:
+              firstSave:
+                summary: First save of app preferences
+                value:
+                  expectedRevision: null
+                  temperatureUnit: "CELSIUS"
+                  weatherAwareSuggestions: true
+                  morningReminder: true
+                  morningReminderTime: "07:30"
+                  clothingSize: "M"
+                  fitPreference: "REGULAR"
+              clearOptional:
+                summary: Clear optional sizing hints
+                value:
+                  expectedRevision: "2"
+                  clothingSize: null
+                  fitPreference: null
+      responses:
+        "200":
+          description: The updated app preferences.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppPreferencesResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/RevisionConflict"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/personal-context/locations/search:
+    get:
+      tags:
+        - PersonalContext
+      operationId: searchLocations
+      summary: Offline geocoding search over curated cities
+      description: |
+        Searches a curated built-in index of Vietnamese and global
+        cities with case- and diacritic-insensitive substring
+        matching. Blank or missing q returns an empty results list.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Search text (optional; blank returns empty results).
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: Maximum candidates to return (1..10). Default 5.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10
+            default: 5
+      responses:
+        "200":
+          description: Matching city candidates.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LocationSearchResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/home:
+    get:
+      tags:
+        - OutfitAdvice
+      operationId: getHomeFeed
+      summary: Get the personalized Home feed and weather styling summary
+      responses:
+        "200":
+          description: Home feed with weather summary and suggested outfits.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HomeFeedResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/outfits:
+    get:
+      tags:
+        - OutfitAdvice
+      operationId: listOutfits
+      summary: List evaluated and saved outfits for the authenticated account
+      parameters:
+        - name: context
+          in: query
+          required: false
+          description: Optional context label filter.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: Optional maximum number of outfits to return.
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Matching outfits.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutfitListResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      tags:
+        - OutfitAdvice
+      operationId: createOutfit
+      summary: Create a custom outfit from owned garments
+      description: |
+        Creates a custom outfit owned by the authenticated account.
+        When wearToday is true, logs a wear event for today in the
+        same transaction. Required fields (title, contextLabel,
+        garmentIds) are validated before any database lookup.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOutfitRequest"
+            example:
+              title: "Smart Casual Friday"
+              contextLabel: "Work"
+              garmentIds:
+                - "4b9f3c7e-2a1d-4c8e-9f6a-1e2d3c4b5a69"
+              wearToday: false
+      responses:
+        "201":
+          description: The created outfit.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutfitResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: One or more referenced garments were not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/outfits/by-garment/{garmentId}:
+    get:
+      tags:
+        - OutfitAdvice
+      operationId: listOutfitsByGarment
+      summary: List outfits that include a given owned garment
+      parameters:
+        - name: garmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Outfits containing the garment.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutfitListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/outfits/{outfitId}:
+    get:
+      tags:
+        - OutfitAdvice
+      operationId: getOutfit
+      summary: Get one outfit by ID
+      parameters:
+        - name: outfitId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The outfit detail.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutfitResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Outfit not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    delete:
+      tags:
+        - OutfitAdvice
+      operationId: deleteOutfit
+      summary: Delete a custom outfit owned by the account
+      parameters:
+        - name: outfitId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Outfit deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Outfit not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/outfits/{outfitId}/shuffle:
+    post:
+      tags:
+        - OutfitAdvice
+      operationId: shuffleOutfit
+      summary: Shuffle one slot of an outfit with another owned garment
+      parameters:
+        - name: outfitId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShuffleOutfitRequest"
+            example:
+              slot: "TOP"
+      responses:
+        "200":
+          description: The shuffled outfit.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutfitResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Outfit not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/outfits/{outfitId}/feedback:
+    post:
+      tags:
+        - OutfitAdvice
+      operationId: recordOutfitFeedback
+      summary: Record LIKE or DISLIKE feedback for an outfit
+      parameters:
+        - name: outfitId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OutfitFeedbackRequest"
+            example:
+              sentiment: "LIKE"
+      responses:
+        "200":
+          description: The saved feedback.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutfitFeedbackResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Outfit not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    delete:
+      tags:
+        - OutfitAdvice
+      operationId: clearOutfitFeedback
+      summary: Clear feedback for an outfit
+      parameters:
+        - name: outfitId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Feedback cleared.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/outfits/{outfitId}/save:
+    post:
+      tags:
+        - OutfitAdvice
+      operationId: saveOutfit
+      summary: Save an outfit look
+      parameters:
+        - name: outfitId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The saved look.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavedLookResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Outfit not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    delete:
+      tags:
+        - OutfitAdvice
+      operationId: unsaveOutfit
+      summary: Remove a saved outfit look
+      parameters:
+        - name: outfitId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Saved look removed.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/outfits/{outfitId}/try-on:
+    post:
+      tags:
+        - OutfitAdvice
+      operationId: createTryOnPreview
+      summary: Generate a virtual try-on preview for an outfit
+      parameters:
+        - name: outfitId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TryOnPreviewRequest"
+            example:
+              modelPreset: "GENERIC_NEUTRAL"
+      responses:
+        "201":
+          description: The generated try-on preview.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TryOnPreviewResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Outfit not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/wear-events:
+    get:
+      tags:
+        - OutfitAdvice
+      operationId: listWearEvents
+      summary: List wear history events, garment wear counts, and streak
+      responses:
+        "200":
+          description: Wear event history and aggregates.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WearEventListResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      tags:
+        - OutfitAdvice
+      operationId: recordWearEvent
+      summary: Record a wear event with immutable garment snapshots
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordWearEventRequest"
+            example:
+              outfitId: "4b9f3c7e-2a1d-4c8e-9f6a-1e2d3c4b5a69"
+              outfitTitle: "Smart Casual Friday"
+              garmentIds:
+                - "4b9f3c7e-2a1d-4c8e-9f6a-1e2d3c4b5a69"
+              wornOn: "2026-12-29"
+      responses:
+        "201":
+          description: The recorded wear event.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WearEventResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Referenced garment not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/wear-events/{wearEventId}:
+    patch:
+      tags:
+        - OutfitAdvice
+      operationId: reviseWearEvent
+      summary: Revise an existing wear event
+      parameters:
+        - name: wearEventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviseWearEventRequest"
+            example:
+              outfitTitle: "Updated Casual Look"
+              wornOn: "2026-12-29"
+      responses:
+        "200":
+          description: The revised wear event.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WearEventResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Wear event not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    delete:
+      tags:
+        - OutfitAdvice
+      operationId: deleteWearEvent
+      summary: Delete a wear event
+      parameters:
+        - name: wearEventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Wear event deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Wear event not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/profile:
+    get:
+      tags:
+        - OutfitAdvice
+      operationId: getProfileSummary
+      summary: Get the authenticated account's profile summary and wear history
+      responses:
+        "200":
+          description: Profile summary and recent outfit history.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileSummaryResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/profile/wear-today:
+    post:
+      tags:
+        - OutfitAdvice
+      operationId: wearToday
+      summary: Log wearing an outfit today from the profile shortcut
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WearTodayRequest"
+            example:
+              outfitId: "4b9f3c7e-2a1d-4c8e-9f6a-1e2d3c4b5a69"
+              outfitTitle: "Daily Minimalist"
+              garmentIds:
+                - "4b9f3c7e-2a1d-4c8e-9f6a-1e2d3c4b5a69"
+      responses:
+        "201":
+          description: The created outfit history entry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutfitHistoryEntryResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Referenced garment not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/chat:
+    get:
+      tags:
+        - OutfitAdvice
+      operationId: getChatSession
+      summary: Get the stylist chat session, suggestions, and message history
+      responses:
+        "200":
+          description: The chat session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatSessionResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/chat/messages:
+    post:
+      tags:
+        - OutfitAdvice
+      operationId: sendChatMessage
+      summary: Send a message to the wardrobe-aware stylist chat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendChatMessageRequest"
+            example:
+              text: "What should I wear to a casual lunch today?"
+      responses:
+        "201":
+          description: The user message, assistant reply, and suggested outfits.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendChatMessageResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/chat/reset:
+    post:
+      tags:
+        - OutfitAdvice
+      operationId: resetChatSession
+      summary: Reset the stylist chat message history
+      responses:
+        "200":
+          description: The reset chat session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatSessionResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/insights:
+    get:
+      tags:
+        - WardrobeIntelligence
+      operationId: getInsightsOverview
+      summary: Get the live wardrobe intelligence overview
+      responses:
+        "200":
+          description: Live insights overview, capsule coverage, DNA, gaps, and widgets.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InsightsOverviewResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/insights/capsule:
+    get:
+      tags:
+        - WardrobeIntelligence
+      operationId: getCapsuleRotation
+      summary: Get capsule slot coverage and unworn rotation items
+      responses:
+        "200":
+          description: Capsule rotation breakdown.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CapsuleRotationResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/insights/most-paired:
+    get:
+      tags:
+        - WardrobeIntelligence
+      operationId: getMostPairedPieces
+      summary: Get the most frequently paired owned pieces
+      parameters:
+        - name: category
+          in: query
+          required: false
+          description: |
+            Optional category filter accepting GarmentCategory codes and
+            FE aliases (ALL, TOPS, BOTTOMS, PANTS, SKIRTS, OUTER,
+            OUTERWEAR, SHOES, DRESSES_JUMPSUITS, BAGS, HEADWEAR).
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Most paired pieces for the filter.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MostPairedResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/insights/wardrobe-dna:
+    get:
+      tags:
+        - WardrobeIntelligence
+      operationId: getWardrobeDna
+      summary: Get Wardrobe DNA palette, archetype, traits, fabrics, and seasons
+      responses:
+        "200":
+          description: Wardrobe DNA profile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WardrobeDnaResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/insights/gaps/{gapId}:
+    get:
+      tags:
+        - WardrobeIntelligence
+      operationId: getWardrobeGap
+      summary: Get details and live unlocked look previews for a capsule gap
+      parameters:
+        - name: gapId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The capsule gap evaluation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WardrobeGapResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Gap not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/insights/gaps/{gapId}/own:
+    post:
+      tags:
+        - WardrobeIntelligence
+      operationId: markWardrobeGapOwned
+      summary: Mark a capsule gap candidate as owned (idempotent)
+      parameters:
+        - name: gapId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated owned marker and remaining gap count.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarkGapOwnedResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Gap not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/insights/wishlist/{gapId}:
+    post:
+      tags:
+        - WardrobeIntelligence
+      operationId: toggleGapWishlist
+      summary: Toggle wishlist state for a capsule gap candidate
+      parameters:
+        - name: gapId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The updated capsule gap with toggled wishlist state.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WardrobeGapResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Gap not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "503":
           $ref: "#/components/responses/Unavailable"
 
@@ -2728,9 +4150,8 @@ components:
     GarmentSummary:
       type: object
       description: |
-        Enough to recognize and select a garment. Subtype and
-        Brand are null when not supplied. Detail returns every
-        accepted property.
+        Enough to recognize, filter and select a garment. No field
+        named image is exposed here.
       required:
         - id
         - category
@@ -2739,6 +4160,17 @@ components:
         - brand
         - recommendationEligibility
         - createdAt
+        - hasPhoto
+        - displayName
+        - materials
+        - pattern
+        - styles
+        - fit
+        - neckline
+        - sleeveLength
+        - length
+        - silhouette
+        - revision
       properties:
         id:
           type: string
@@ -2759,6 +4191,44 @@ components:
         createdAt:
           type: string
           format: date-time
+        hasPhoto:
+          type: boolean
+        displayName:
+          type: string
+        materials:
+          type: array
+          items:
+            $ref: "#/components/schemas/GarmentMaterialCode"
+        pattern:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentPatternCode"
+            - type: "null"
+        styles:
+          type: array
+          items:
+            $ref: "#/components/schemas/GarmentStyleCode"
+        fit:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentFitCode"
+            - type: "null"
+        neckline:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentNecklineCode"
+            - type: "null"
+        sleeveLength:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentSleeveLengthCode"
+            - type: "null"
+        length:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentLengthCode"
+            - type: "null"
+        silhouette:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentSilhouetteCode"
+            - type: "null"
+        revision:
+          type: string
 
     GarmentCategoryCode:
       type: string
@@ -4026,6 +5496,1704 @@ components:
             validation.
           items:
             $ref: "#/components/schemas/FieldError"
+
+    AccountProfileResponse:
+      type: object
+      required:
+        - accountId
+        - email
+        - displayName
+        - handle
+        - createdAt
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        displayName:
+          type: [string, "null"]
+        handle:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    AppPreferencesResponse:
+      type: object
+      required:
+        - temperatureUnit
+        - weatherAwareSuggestions
+        - morningReminder
+        - morningReminderTime
+        - clothingSize
+        - fitPreference
+        - revision
+      properties:
+        temperatureUnit:
+          type: string
+          enum:
+            - CELSIUS
+            - FAHRENHEIT
+        weatherAwareSuggestions:
+          type: boolean
+        morningReminder:
+          type: boolean
+        morningReminderTime:
+          type: string
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        clothingSize:
+          type: [string, "null"]
+        fitPreference:
+          type: [string, "null"]
+          enum:
+            - SLIM
+            - REGULAR
+            - LOOSE
+            - OVERSIZED
+            - null
+        revision:
+          type: [string, "null"]
+
+    AppPreferencesRevisionRequest:
+      type: object
+      required:
+        - expectedRevision
+      properties:
+        expectedRevision:
+          type: [string, "null"]
+          description: Required optimistic lock revision (null before first save).
+        temperatureUnit:
+          type: string
+          enum:
+            - CELSIUS
+            - FAHRENHEIT
+        weatherAwareSuggestions:
+          type: boolean
+        morningReminder:
+          type: boolean
+        morningReminderTime:
+          type: string
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        clothingSize:
+          type: [string, "null"]
+          minLength: 1
+          maxLength: 32
+        fitPreference:
+          type: [string, "null"]
+          enum:
+            - SLIM
+            - REGULAR
+            - LOOSE
+            - OVERSIZED
+            - null
+
+    LocationSearchResponse:
+      type: object
+      required:
+        - results
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/LocationCandidateResponse"
+
+    LocationCandidateResponse:
+      type: object
+      required:
+        - label
+        - city
+        - country
+        - latitude
+        - longitude
+      properties:
+        label:
+          type: string
+        city:
+          type: string
+        country:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+
+    GarmentPhotoReplacementRequest:
+      type: object
+      required:
+        - photoUploadId
+        - expectedRevision
+        - confirmed
+      properties:
+        photoUploadId:
+          type: string
+          format: uuid
+        expectedRevision:
+          type: string
+        confirmed:
+          type: boolean
+
+    CatalogSearchResponse:
+      type: object
+      required:
+        - items
+        - totalCount
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogItemResponse"
+        totalCount:
+          type: integer
+
+    CatalogItemResponse:
+      type: object
+      required:
+        - id
+        - slug
+        - name
+        - fullTitle
+        - category
+        - subtype
+        - color
+        - materials
+        - pattern
+        - styles
+        - fit
+        - neckline
+        - sleeveLength
+        - length
+        - silhouette
+        - brand
+        - placeholderLabel
+        - popularity
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        fullTitle:
+          type: string
+        category:
+          $ref: "#/components/schemas/GarmentCategoryCode"
+        subtype:
+          $ref: "#/components/schemas/GarmentSubtypeCode"
+        color:
+          $ref: "#/components/schemas/GarmentColorCode"
+        materials:
+          type: array
+          items:
+            $ref: "#/components/schemas/GarmentMaterialCode"
+        pattern:
+          $ref: "#/components/schemas/GarmentPatternCode"
+        styles:
+          type: array
+          items:
+            $ref: "#/components/schemas/GarmentStyleCode"
+        fit:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentFitCode"
+            - type: "null"
+        neckline:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentNecklineCode"
+            - type: "null"
+        sleeveLength:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentSleeveLengthCode"
+            - type: "null"
+        length:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentLengthCode"
+            - type: "null"
+        silhouette:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentSilhouetteCode"
+            - type: "null"
+        brand:
+          type: [string, "null"]
+        placeholderLabel:
+          type: string
+        popularity:
+          type: integer
+
+    CreateAiDraftRequest:
+      type: object
+      required:
+        - photoUploadId
+      properties:
+        photoUploadId:
+          type: string
+          format: uuid
+
+    AiPhotoDraftResponse:
+      type: object
+      required:
+        - id
+        - photoUploadId
+        - bulkImportItemId
+        - status
+        - flagLabel
+        - matchConfidence
+        - proposedCategory
+        - proposedSubtype
+        - proposedColor
+        - proposedMaterials
+        - proposedPattern
+        - proposedStyles
+        - proposedFit
+        - proposedNeckline
+        - proposedSleeveLength
+        - proposedLength
+        - proposedSilhouette
+        - detectedTags
+        - materialSummary
+        - selected
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        photoUploadId:
+          type: string
+          format: uuid
+        bulkImportItemId:
+          type: [string, "null"]
+          format: uuid
+        status:
+          type: string
+          enum:
+            - READY
+            - FLAGGED
+            - FAILED
+        flagLabel:
+          type: [string, "null"]
+        matchConfidence:
+          type: number
+        proposedCategory:
+          $ref: "#/components/schemas/GarmentCategoryCode"
+        proposedSubtype:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentSubtypeCode"
+            - type: "null"
+        proposedColor:
+          $ref: "#/components/schemas/GarmentColorCode"
+        proposedMaterials:
+          type: array
+          items:
+            $ref: "#/components/schemas/GarmentMaterialCode"
+        proposedPattern:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentPatternCode"
+            - type: "null"
+        proposedStyles:
+          type: array
+          items:
+            $ref: "#/components/schemas/GarmentStyleCode"
+        proposedFit:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentFitCode"
+            - type: "null"
+        proposedNeckline:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentNecklineCode"
+            - type: "null"
+        proposedSleeveLength:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentSleeveLengthCode"
+            - type: "null"
+        proposedLength:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentLengthCode"
+            - type: "null"
+        proposedSilhouette:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentSilhouetteCode"
+            - type: "null"
+        detectedTags:
+          type: array
+          items:
+            type: string
+        materialSummary:
+          type: string
+        selected:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    BulkImportQueueResponse:
+      type: object
+      required:
+        - batchId
+        - totalCount
+        - processedCount
+        - taggedCount
+        - queuedCount
+        - estimatedSecondsLeft
+        - rows
+      properties:
+        batchId:
+          type: string
+          format: uuid
+        totalCount:
+          type: integer
+        processedCount:
+          type: integer
+        taggedCount:
+          type: integer
+        queuedCount:
+          type: integer
+        estimatedSecondsLeft:
+          type: integer
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/BulkImportQueueRowResponse"
+
+    BulkImportQueueRowResponse:
+      type: object
+      required:
+        - itemId
+        - position
+        - photoUploadId
+        - itemStatus
+        - photoState
+        - processingState
+        - detailLabel
+        - draftId
+      properties:
+        itemId:
+          type: string
+          format: uuid
+        position:
+          type: integer
+        photoUploadId:
+          type: [string, "null"]
+          format: uuid
+        itemStatus:
+          type: string
+        photoState:
+          type: string
+        processingState:
+          type: string
+        detailLabel:
+          type: string
+        draftId:
+          type: [string, "null"]
+          format: uuid
+
+    BulkImportReviewResponse:
+      type: object
+      required:
+        - batchId
+        - items
+      properties:
+        batchId:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/BulkImportReviewItemResponse"
+
+    BulkImportReviewItemResponse:
+      type: object
+      required:
+        - itemId
+        - position
+        - photoUploadId
+        - itemStatus
+        - revision
+        - selected
+        - reviewStatus
+        - flagLabel
+        - matchConfidence
+        - draft
+      properties:
+        itemId:
+          type: string
+          format: uuid
+        position:
+          type: integer
+        photoUploadId:
+          type: [string, "null"]
+          format: uuid
+        itemStatus:
+          type: string
+        revision:
+          type: string
+        selected:
+          type: boolean
+        reviewStatus:
+          type: string
+        flagLabel:
+          type: [string, "null"]
+        matchConfidence:
+          type: [number, "null"]
+        draft:
+          anyOf:
+            - $ref: "#/components/schemas/AiPhotoDraftResponse"
+            - type: "null"
+
+    BulkImportReviewUpdateRequest:
+      type: object
+      properties:
+        selected:
+          type: boolean
+        category:
+          $ref: "#/components/schemas/GarmentCategoryCode"
+        subtype:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentSubtypeCode"
+            - type: "null"
+        color:
+          $ref: "#/components/schemas/GarmentColorCode"
+        materials:
+          type: array
+          items:
+            $ref: "#/components/schemas/GarmentMaterialCode"
+        pattern:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentPatternCode"
+            - type: "null"
+        styles:
+          type: array
+          items:
+            $ref: "#/components/schemas/GarmentStyleCode"
+        fit:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentFitCode"
+            - type: "null"
+        neckline:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentNecklineCode"
+            - type: "null"
+        sleeveLength:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentSleeveLengthCode"
+            - type: "null"
+        length:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentLengthCode"
+            - type: "null"
+        silhouette:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentSilhouetteCode"
+            - type: "null"
+
+    BulkImportBatchAcceptanceRequest:
+      type: object
+      required:
+        - confirmed
+        - items
+      properties:
+        confirmed:
+          type: boolean
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/BulkImportBatchItemRequest"
+
+    BulkImportBatchItemRequest:
+      type: object
+      required:
+        - itemId
+        - expectedRevision
+        - category
+        - color
+      properties:
+        itemId:
+          type: string
+          format: uuid
+        expectedRevision:
+          type: string
+        category:
+          $ref: "#/components/schemas/GarmentCategoryCode"
+        subtype:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentSubtypeCode"
+            - type: "null"
+        color:
+          $ref: "#/components/schemas/GarmentColorCode"
+        materials:
+          type: array
+          items:
+            $ref: "#/components/schemas/GarmentMaterialCode"
+        pattern:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentPatternCode"
+            - type: "null"
+        styles:
+          type: array
+          items:
+            $ref: "#/components/schemas/GarmentStyleCode"
+        fit:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentFitCode"
+            - type: "null"
+        neckline:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentNecklineCode"
+            - type: "null"
+        sleeveLength:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentSleeveLengthCode"
+            - type: "null"
+        length:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentLengthCode"
+            - type: "null"
+        silhouette:
+          anyOf:
+            - $ref: "#/components/schemas/GarmentSilhouetteCode"
+            - type: "null"
+        brand:
+          type: [string, "null"]
+          maxLength: 100
+        price:
+          anyOf:
+            - $ref: "#/components/schemas/Price"
+            - type: "null"
+
+    BulkImportBatchAcceptanceResponse:
+      type: object
+      required:
+        - batch
+        - acceptedGarments
+      properties:
+        batch:
+          $ref: "#/components/schemas/BulkImport"
+        acceptedGarments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Garment"
+
+    HomeFeedResponse:
+      type: object
+      required:
+        - weather
+        - suggestedOutfits
+        - moreOutfits
+        - isClosetEmpty
+      properties:
+        weather:
+          $ref: "#/components/schemas/HomeWeatherResponse"
+        suggestedOutfits:
+          type: array
+          items:
+            $ref: "#/components/schemas/OutfitResponse"
+        moreOutfits:
+          type: array
+          items:
+            $ref: "#/components/schemas/OutfitResponse"
+        isClosetEmpty:
+          type: boolean
+
+    HomeWeatherResponse:
+      type: object
+      required:
+        - tempCelsius
+        - feelsLikeCelsius
+        - condition
+        - summary
+        - recommendation
+        - locationLabel
+        - weatherStatus
+        - attribution
+        - dateLabel
+        - greetingName
+      properties:
+        tempCelsius:
+          type: [number, "null"]
+        feelsLikeCelsius:
+          type: [number, "null"]
+        condition:
+          type: [string, "null"]
+        summary:
+          type: string
+        recommendation:
+          type: string
+        locationLabel:
+          type: [string, "null"]
+        weatherStatus:
+          type: string
+        attribution:
+          type: [string, "null"]
+        dateLabel:
+          type: string
+        greetingName:
+          type: string
+
+    OutfitPieceResponse:
+      type: object
+      required:
+        - id
+        - itemId
+        - name
+        - role
+        - category
+        - color
+        - brand
+        - hasPhoto
+      properties:
+        id:
+          type: string
+          format: uuid
+        itemId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        role:
+          type: string
+        category:
+          type: string
+        color:
+          type: string
+        brand:
+          type: [string, "null"]
+        hasPhoto:
+          type: boolean
+
+    OutfitResponse:
+      type: object
+      required:
+        - id
+        - title
+        - contextLabel
+        - matchScore
+        - summary
+        - origin
+        - creatorName
+        - creatorLocation
+        - likeCount
+        - remixCount
+        - postType
+        - userFeedback
+        - isSaved
+        - pieces
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        contextLabel:
+          type: string
+        matchScore:
+          type: integer
+        summary:
+          type: string
+        origin:
+          type: string
+        creatorName:
+          type: [string, "null"]
+        creatorLocation:
+          type: [string, "null"]
+        likeCount:
+          type: integer
+        remixCount:
+          type: integer
+        postType:
+          type: [string, "null"]
+        userFeedback:
+          type: [string, "null"]
+        isSaved:
+          type: boolean
+        pieces:
+          type: array
+          items:
+            $ref: "#/components/schemas/OutfitPieceResponse"
+
+    OutfitListResponse:
+      type: object
+      required:
+        - outfits
+      properties:
+        outfits:
+          type: array
+          items:
+            $ref: "#/components/schemas/OutfitResponse"
+
+    CreateOutfitRequest:
+      type: object
+      required:
+        - title
+        - contextLabel
+        - garmentIds
+      properties:
+        title:
+          type: string
+        contextLabel:
+          type: string
+        garmentIds:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uuid
+        wearToday:
+          type: boolean
+
+    ShuffleOutfitRequest:
+      type: object
+      required:
+        - slot
+      properties:
+        slot:
+          type: string
+
+    OutfitFeedbackRequest:
+      type: object
+      required:
+        - sentiment
+      properties:
+        sentiment:
+          type: string
+          enum:
+            - LIKE
+            - DISLIKE
+
+    OutfitFeedbackResponse:
+      type: object
+      required:
+        - outfitId
+        - sentiment
+        - updatedAt
+      properties:
+        outfitId:
+          type: string
+        sentiment:
+          type: string
+          enum:
+            - LIKE
+            - DISLIKE
+        updatedAt:
+          type: string
+          format: date-time
+
+    SavedLookResponse:
+      type: object
+      required:
+        - outfitId
+        - title
+        - contextLabel
+        - garmentIds
+        - savedAt
+      properties:
+        outfitId:
+          type: string
+        title:
+          type: string
+        contextLabel:
+          type: string
+        garmentIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        savedAt:
+          type: string
+          format: date-time
+
+    TryOnPreviewRequest:
+      type: object
+      properties:
+        modelPreset:
+          type: string
+
+    TryOnPreviewResponse:
+      type: object
+      required:
+        - previewId
+        - outfitId
+        - modelPreset
+        - status
+        - summary
+        - garmentIds
+        - createdAt
+      properties:
+        previewId:
+          type: string
+          format: uuid
+        outfitId:
+          type: string
+        modelPreset:
+          type: string
+        status:
+          type: string
+        summary:
+          type: string
+        garmentIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        createdAt:
+          type: string
+          format: date-time
+
+    WearEventGarmentResponse:
+      type: object
+      required:
+        - garmentId
+        - name
+        - category
+        - color
+      properties:
+        garmentId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        category:
+          type: string
+        color:
+          type: string
+
+    WearEventResponse:
+      type: object
+      required:
+        - id
+        - outfitId
+        - outfitTitle
+        - wornOn
+        - garments
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        outfitId:
+          type: [string, "null"]
+          format: uuid
+        outfitTitle:
+          type: string
+        wornOn:
+          type: string
+          format: date
+        garments:
+          type: array
+          items:
+            $ref: "#/components/schemas/WearEventGarmentResponse"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    WearEventListResponse:
+      type: object
+      required:
+        - events
+        - garmentWearCounts
+        - totalOutfitsWorn
+        - dayStreak
+      properties:
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/WearEventResponse"
+        garmentWearCounts:
+          type: object
+          additionalProperties:
+            type: integer
+        totalOutfitsWorn:
+          type: integer
+        dayStreak:
+          type: integer
+
+    RecordWearEventRequest:
+      type: object
+      required:
+        - outfitTitle
+        - garmentIds
+        - wornOn
+      properties:
+        outfitId:
+          type: [string, "null"]
+          format: uuid
+        outfitTitle:
+          type: string
+        garmentIds:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uuid
+        wornOn:
+          type: string
+          format: date
+
+    ReviseWearEventRequest:
+      type: object
+      properties:
+        outfitTitle:
+          type: string
+        garmentIds:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uuid
+        wornOn:
+          type: string
+          format: date
+
+    OutfitHistoryEntryResponse:
+      type: object
+      required:
+        - id
+        - dateLabel
+        - wornOn
+        - outfitTitle
+        - itemId
+        - garmentIds
+      properties:
+        id:
+          type: string
+          format: uuid
+        dateLabel:
+          type: string
+        wornOn:
+          type: string
+          format: date
+        outfitTitle:
+          type: string
+        itemId:
+          type: [string, "null"]
+          format: uuid
+        garmentIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    ProfileSummaryResponse:
+      type: object
+      required:
+        - accountId
+        - name
+        - handle
+        - location
+        - itemsCount
+        - outfitsWornCount
+        - dayStreak
+        - stylePreferences
+        - history
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        handle:
+          type: string
+        location:
+          type: [string, "null"]
+        itemsCount:
+          type: integer
+        outfitsWornCount:
+          type: integer
+        dayStreak:
+          type: integer
+        stylePreferences:
+          type: array
+          items:
+            type: string
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/OutfitHistoryEntryResponse"
+
+    WearTodayRequest:
+      type: object
+      required:
+        - outfitTitle
+        - garmentIds
+      properties:
+        outfitId:
+          type: [string, "null"]
+          format: uuid
+        outfitTitle:
+          type: string
+        garmentIds:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uuid
+
+    ChatMessageResponse:
+      type: object
+      required:
+        - id
+        - role
+        - text
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+        text:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    ChatSessionResponse:
+      type: object
+      required:
+        - greeting
+        - suggestions
+        - messages
+      properties:
+        greeting:
+          type: string
+        suggestions:
+          type: array
+          items:
+            type: string
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessageResponse"
+
+    SendChatMessageRequest:
+      type: object
+      required:
+        - text
+      properties:
+        text:
+          type: string
+
+    SendChatMessageResponse:
+      type: object
+      required:
+        - userMessage
+        - assistantMessage
+        - suggestedOutfits
+      properties:
+        userMessage:
+          $ref: "#/components/schemas/ChatMessageResponse"
+        assistantMessage:
+          $ref: "#/components/schemas/ChatMessageResponse"
+        suggestedOutfits:
+          type: array
+          items:
+            $ref: "#/components/schemas/OutfitResponse"
+
+    InsightsOverviewResponse:
+      type: object
+      required:
+        - coveragePct
+        - essentialsOwned
+        - essentialsTotal
+        - outfitsReadyCount
+        - piecesInCloset
+        - wornPct
+        - gapsCount
+        - totalOutfitsUnlocked
+        - isComplete
+        - idleSummaryLabel
+        - slotBars
+        - wardrobeDna
+        - mostPairedPreview
+        - unwornPreview
+        - gaps
+        - aboutRows
+        - widgets
+      properties:
+        coveragePct:
+          type: integer
+        essentialsOwned:
+          type: integer
+        essentialsTotal:
+          type: integer
+        outfitsReadyCount:
+          type: integer
+        piecesInCloset:
+          type: integer
+        wornPct:
+          type: integer
+        gapsCount:
+          type: integer
+        totalOutfitsUnlocked:
+          type: integer
+        isComplete:
+          type: boolean
+        idleSummaryLabel:
+          type: string
+        slotBars:
+          type: array
+          items:
+            $ref: "#/components/schemas/CapsuleSlotSummaryResponse"
+        wardrobeDna:
+          $ref: "#/components/schemas/WardrobeDnaResponse"
+        mostPairedPreview:
+          type: array
+          items:
+            $ref: "#/components/schemas/PairedPieceResponse"
+        unwornPreview:
+          type: array
+          items:
+            $ref: "#/components/schemas/UnwornRotationItemResponse"
+        gaps:
+          type: array
+          items:
+            $ref: "#/components/schemas/WardrobeGapResponse"
+        aboutRows:
+          type: array
+          items:
+            $ref: "#/components/schemas/InsightAboutRowResponse"
+        widgets:
+          $ref: "#/components/schemas/InsightsWidgetsResponse"
+
+    CapsuleRotationResponse:
+      type: object
+      required:
+        - essentialsOwned
+        - essentialsTotal
+        - missingCount
+        - unwornCount
+        - idleSummaryLabel
+        - slots
+        - unwornItems
+      properties:
+        essentialsOwned:
+          type: integer
+        essentialsTotal:
+          type: integer
+        missingCount:
+          type: integer
+        unwornCount:
+          type: integer
+        idleSummaryLabel:
+          type: string
+        slots:
+          type: array
+          items:
+            $ref: "#/components/schemas/CapsuleSlotSummaryResponse"
+        unwornItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/UnwornRotationItemResponse"
+
+    CapsuleSlotSummaryResponse:
+      type: object
+      required:
+        - id
+        - label
+        - fullLabel
+        - category
+        - icon
+        - owned
+        - total
+        - warningLabel
+        - itemIds
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        fullLabel:
+          type: string
+        category:
+          type: string
+        icon:
+          type: string
+        owned:
+          type: integer
+        total:
+          type: integer
+        warningLabel:
+          type: [string, "null"]
+        itemIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    MostPairedResponse:
+      type: object
+      required:
+        - totalItemsCount
+        - items
+      properties:
+        totalItemsCount:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PairedPieceResponse"
+
+    PairedPieceResponse:
+      type: object
+      required:
+        - id
+        - itemId
+        - name
+        - category
+        - looksCount
+        - icon
+      properties:
+        id:
+          type: string
+        itemId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        category:
+          type: string
+        looksCount:
+          type: integer
+        icon:
+          type: string
+
+    UnwornRotationItemResponse:
+      type: object
+      required:
+        - id
+        - itemId
+        - name
+        - category
+        - idleLabel
+        - idleDays
+        - wearCount
+        - icon
+      properties:
+        id:
+          type: string
+        itemId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        category:
+          type: string
+        idleLabel:
+          type: string
+        idleDays:
+          type: integer
+        wearCount:
+          type: integer
+        icon:
+          type: string
+
+    InsightAboutRowResponse:
+      type: object
+      required:
+        - id
+        - icon
+        - title
+        - subtitle
+      properties:
+        id:
+          type: string
+        icon:
+          type: string
+        title:
+          type: string
+        subtitle:
+          type: string
+
+    InsightsWidgetsResponse:
+      type: object
+      required:
+        - rotationBalance
+        - rewearSavings
+        - styleBalance
+        - versatility
+      properties:
+        rotationBalance:
+          $ref: "#/components/schemas/RotationBalanceResponse"
+        rewearSavings:
+          $ref: "#/components/schemas/RewearSavingsResponse"
+        styleBalance:
+          type: array
+          items:
+            $ref: "#/components/schemas/StyleBalanceSliceResponse"
+        versatility:
+          $ref: "#/components/schemas/VersatilityResponse"
+
+    RotationBalanceResponse:
+      type: object
+      required:
+        - balanceScorePct
+        - statusLabel
+        - avgWearsPerPiece
+        - activePiecesCount
+        - totalPiecesCount
+        - tiers
+        - mostRepeated
+        - leastWorn
+      properties:
+        balanceScorePct:
+          type: integer
+        statusLabel:
+          type: string
+        avgWearsPerPiece:
+          type: number
+        activePiecesCount:
+          type: integer
+        totalPiecesCount:
+          type: integer
+        tiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/RotationTierStatResponse"
+        mostRepeated:
+          anyOf:
+            - $ref: "#/components/schemas/RotationHighlightItemResponse"
+            - type: "null"
+        leastWorn:
+          anyOf:
+            - $ref: "#/components/schemas/RotationHighlightItemResponse"
+            - type: "null"
+
+    RotationTierStatResponse:
+      type: object
+      required:
+        - id
+        - label
+        - rangeLabel
+        - itemsCount
+        - pct
+        - tone
+        - itemIds
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        rangeLabel:
+          type: string
+        itemsCount:
+          type: integer
+        pct:
+          type: integer
+        tone:
+          type: string
+        itemIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    RotationHighlightItemResponse:
+      type: object
+      required:
+        - itemId
+        - name
+        - wearCount
+      properties:
+        itemId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        wearCount:
+          type: integer
+
+    RewearSavingsResponse:
+      type: object
+      required:
+        - totalSavedAmount
+        - monthlySavedAmount
+        - rewearCount
+        - monthlyRewearCount
+        - avgSavedPerRewear
+        - savingsGoalAmount
+        - topSaverPieceName
+        - topSaverRewearCount
+        - topSaverAmount
+        - topSaverItemId
+      properties:
+        totalSavedAmount:
+          type: integer
+        monthlySavedAmount:
+          type: integer
+        rewearCount:
+          type: integer
+        monthlyRewearCount:
+          type: integer
+        avgSavedPerRewear:
+          type: integer
+        savingsGoalAmount:
+          type: integer
+        topSaverPieceName:
+          type: [string, "null"]
+        topSaverRewearCount:
+          type: integer
+        topSaverAmount:
+          type: integer
+        topSaverItemId:
+          type: [string, "null"]
+          format: uuid
+
+    StyleBalanceSliceResponse:
+      type: object
+      required:
+        - id
+        - label
+        - pct
+        - looksCount
+        - filterStyle
+        - itemIds
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        pct:
+          type: integer
+        looksCount:
+          type: integer
+        filterStyle:
+          type: string
+        itemIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    VersatilityResponse:
+      type: object
+      required:
+        - avgLooksPerPiece
+        - reusablePiecesPct
+        - categories
+      properties:
+        avgLooksPerPiece:
+          type: number
+        reusablePiecesPct:
+          type: integer
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/VersatilityCategoryStatResponse"
+
+    VersatilityCategoryStatResponse:
+      type: object
+      required:
+        - id
+        - label
+        - pct
+        - avgLooks
+        - filterCategory
+        - itemIds
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        pct:
+          type: integer
+        avgLooks:
+          type: number
+        filterCategory:
+          type: string
+        itemIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    WardrobeDnaResponse:
+      type: object
+      required:
+        - neutralPct
+        - archetypeTitle
+        - archetypeSummary
+        - swatches
+        - traits
+        - fabrics
+        - seasons
+      properties:
+        neutralPct:
+          type: integer
+        archetypeTitle:
+          type: string
+        archetypeSummary:
+          type: string
+        swatches:
+          type: array
+          items:
+            $ref: "#/components/schemas/WardrobeColorSwatchResponse"
+        traits:
+          type: array
+          items:
+            $ref: "#/components/schemas/WardrobeTraitResponse"
+        fabrics:
+          type: array
+          items:
+            $ref: "#/components/schemas/WardrobeBreakdownStatResponse"
+        seasons:
+          type: array
+          items:
+            $ref: "#/components/schemas/WardrobeBreakdownStatResponse"
+
+    WardrobeColorSwatchResponse:
+      type: object
+      required:
+        - id
+        - name
+        - hex
+        - count
+        - pct
+        - description
+        - closetFilterColor
+        - hasBorder
+        - itemIds
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        hex:
+          type: string
+        count:
+          type: integer
+        pct:
+          type: integer
+        description:
+          type: string
+        closetFilterColor:
+          type: string
+        hasBorder:
+          type: boolean
+        itemIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    WardrobeTraitResponse:
+      type: object
+      required:
+        - id
+        - value
+        - label
+      properties:
+        id:
+          type: string
+        value:
+          type: string
+        label:
+          type: string
+
+    WardrobeBreakdownStatResponse:
+      type: object
+      required:
+        - id
+        - name
+        - pct
+        - itemIds
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        pct:
+          type: integer
+        itemIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    WardrobeGapResponse:
+      type: object
+      required:
+        - id
+        - title
+        - category
+        - estimatedPrice
+        - wearDuration
+        - thumbLabel
+        - unlockedOutfitsCount
+        - matchedOwnedItemsCount
+        - extraPairedCount
+        - isWishlisted
+        - icon
+        - looks
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        category:
+          type: string
+        estimatedPrice:
+          type: string
+        wearDuration:
+          type: string
+        thumbLabel:
+          type: string
+        unlockedOutfitsCount:
+          type: integer
+        matchedOwnedItemsCount:
+          type: integer
+        extraPairedCount:
+          type: integer
+        isWishlisted:
+          type: boolean
+        icon:
+          type: string
+        looks:
+          type: array
+          items:
+            $ref: "#/components/schemas/GapLookPreviewResponse"
+
+    GapLookPreviewResponse:
+      type: object
+      required:
+        - id
+        - tag
+        - outfitId
+        - topName
+        - bottomName
+        - proposedLabel
+      properties:
+        id:
+          type: string
+        tag:
+          type: string
+        outfitId:
+          type: [string, "null"]
+          format: uuid
+        topName:
+          type: string
+        bottomName:
+          type: string
+        proposedLabel:
+          type: string
+
+    MarkGapOwnedResponse:
+      type: object
+      required:
+        - ownedId
+        - remainingGapsCount
+      properties:
+        ownedId:
+          type: string
+        remainingGapsCount:
+          type: integer
 
   examples:
     PasswordResetInvalid:

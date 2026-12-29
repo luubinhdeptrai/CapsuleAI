@@ -4,6 +4,7 @@ import com.capsuleai.identity.adapter.out.persistence.JdbcAccountRepository;
 import com.capsuleai.identity.adapter.out.persistence.JdbcSessionRepository;
 import com.capsuleai.identity.adapter.out.persistence.SpringIdentityTransactions;
 import com.capsuleai.identity.adapter.out.security.Pbkdf2PasswordHasher;
+import com.capsuleai.identity.application.CurrentAccountIdentityService;
 import com.capsuleai.identity.application.LogInService;
 import com.capsuleai.identity.application.LogOutService;
 import com.capsuleai.identity.application.RefreshSessionService;
@@ -84,5 +85,10 @@ public class IdentityConfiguration {
                                                 IdentityTransactions transactions,
                                                 Clock clock) {
         return new RefreshSessionService(sessions, refreshTokens, accessTokens, transactions, clock);
+    }
+
+    @Bean
+    CurrentAccountIdentityService currentAccountIdentityService(AccountRepository accounts) {
+        return new CurrentAccountIdentityService(accounts);
     }
 }

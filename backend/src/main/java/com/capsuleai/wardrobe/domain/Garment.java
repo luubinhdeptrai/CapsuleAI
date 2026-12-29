@@ -118,6 +118,18 @@ public record Garment(
                 Math.addExact(revision, 1), Optional.of(attachedPhoto));
     }
 
+    /**
+     * Replaces the photo of a current garment (or attaches one when absent) and advances its revision by one.
+     */
+    public Garment withReplacedPhoto(GarmentPhoto replacementPhoto) {
+        Objects.requireNonNull(replacementPhoto, "replacementPhoto");
+        if (!isCurrent()) {
+            throw new IllegalStateException("Only a garment in the current wardrobe can have its photo replaced");
+        }
+        return new Garment(id, ownerAccountId, profile, provenance, createdAt, removedAt,
+                Math.addExact(revision, 1), Optional.of(replacementPhoto));
+    }
+
     public boolean isCurrent() {
         return removedAt == null;
     }

@@ -2,9 +2,12 @@ package com.capsuleai.wardrobe.configuration;
 
 import com.capsuleai.wardrobe.adapter.out.persistence.JdbcBulkImportRepository;
 import com.capsuleai.wardrobe.application.AcceptBulkImportItemService;
+import com.capsuleai.wardrobe.application.AiPhotoDraftService;
 import com.capsuleai.wardrobe.application.BulkImportPolicy;
+import com.capsuleai.wardrobe.application.BulkImportReviewService;
 import com.capsuleai.wardrobe.application.BulkImportService;
 import com.capsuleai.wardrobe.application.PhotoUploadPolicy;
+import com.capsuleai.wardrobe.application.ports.AiPhotoDraftRepository;
 import com.capsuleai.wardrobe.application.ports.BulkImportRepository;
 import com.capsuleai.wardrobe.application.ports.GarmentRepository;
 import com.capsuleai.wardrobe.application.ports.PhotoUploadRepository;
@@ -50,6 +53,16 @@ public class WardrobeBulkImportConfiguration {
                                                             PhotoUploadRepository photoUploadRepository,
                                                             WardrobeTransactions wardrobeTransactions, Clock clock) {
         return new AcceptBulkImportItemService(bulkImportRepository, garmentRepository, photoUploadRepository,
+                wardrobeTransactions, clock);
+    }
+
+    @Bean
+    BulkImportReviewService bulkImportReviewService(BulkImportRepository bulkImportRepository,
+                                                    AiPhotoDraftRepository aiPhotoDraftRepository,
+                                                    AiPhotoDraftService aiPhotoDraftService,
+                                                    WardrobeTransactions wardrobeTransactions,
+                                                    Clock clock) {
+        return new BulkImportReviewService(bulkImportRepository, aiPhotoDraftRepository, aiPhotoDraftService,
                 wardrobeTransactions, clock);
     }
 }

@@ -22,6 +22,8 @@ public abstract class PersonalContextIntegrationTestSupport extends IdentityInte
     protected static final String PREFERENCES = "/api/v1/personal-context/preferences";
     protected static final String OPTIONAL_CONTEXT = "/api/v1/personal-context/optional-context";
     protected static final String LOCATION = "/api/v1/personal-context/location";
+    protected static final String LOCATION_SEARCH = "/api/v1/personal-context/locations/search";
+    protected static final String APP_PREFERENCES = "/api/v1/personal-context/app-preferences";
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -34,7 +36,8 @@ public abstract class PersonalContextIntegrationTestSupport extends IdentityInte
         jdbc.sql("TRUNCATE TABLE personal_context.personal_context_common_need, "
                 + "personal_context.personal_context_preferred_style, personal_context.personal_context_preferences, "
                 + "personal_context.personal_context_optional_context, "
-                + "personal_context.personal_context_weather_evidence, personal_context.personal_context_location")
+                + "personal_context.personal_context_weather_evidence, personal_context.personal_context_location, "
+                + "personal_context.personal_context_app_preferences")
                 .update();
         weatherProvider.reset();
     }
@@ -80,6 +83,17 @@ public abstract class PersonalContextIntegrationTestSupport extends IdentityInte
     /** US-CTX-001. Build bodies with {@link #json(Object...)} to keep JSON nulls. */
     protected ResultActions reviseLocation(String accessToken, Map<String, ?> body) throws Exception {
         return mockMvc.perform(patch(LOCATION)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(JSON.writeValueAsString(body)));
+    }
+
+    protected ResultActions viewAppPreferences(String accessToken) throws Exception {
+        return mockMvc.perform(get(APP_PREFERENCES).header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken));
+    }
+
+    protected ResultActions reviseAppPreferences(String accessToken, Map<String, ?> body) throws Exception {
+        return mockMvc.perform(patch(APP_PREFERENCES)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(JSON.writeValueAsString(body)));
