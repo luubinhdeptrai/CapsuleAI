@@ -2,29 +2,43 @@ openapi: 3.1.0
 
 info:
   title: CapsuleAI API
-  version: 0.17.0
+  version: 0.18.0
   description: |
-    CapsuleAI Sprint 1 — Secure Account Access, extended in Sprint 2
-    (Backend Only).
+    CapsuleAI Backend API (Sprints 1–4 plus missing-API waves 1–3,
+    60 paths / 121 schemas). For module-by-module integration guides,
+    frontend mapping, and conventions, see `docs/05-api/README.md`.
 
     Covers:
-      - US-AUTH-001: Register an account
-      - US-AUTH-002: Log in to a private account
-      - US-AUTH-004: Log out of the current session
-      - US-AUTH-003: Resume access through refresh-token rotation
-      - US-AUTH-005: Recover account access through email
-      - US-GAR-001: Add an owned garment manually
-      - US-WAR-001: Browse my current wardrobe
-      - US-WAR-002: Inspect an owned garment
-      - US-GAR-002: Correct and enrich garment information
-      - US-GAR-003: Add a photo-supported garment with manual confirmation
-      - US-PROF-001: Set and revise style preferences and common needs
-      - US-GAR-005: Remove a garment while preserving minimal history
-      - US-GAR-006: Attach a photo to an existing imageless garment
-      - US-WAR-003: Find owned garments through search and filters
-      - US-PROF-002: Control optional body and gender context
-      - US-CTX-001: Choose environmental context with safe fallback
-      - US-BULK-001: Review and confirm a bulk garment-photo import
+      - Identity & Auth (US-AUTH-001–005 + Account Profile):
+        register, login, logout, refresh rotation, password reset,
+        and GET /api/v1/auth/me.
+      - Personal Context (US-PROF-001, US-PROF-002, US-CTX-001 +
+        App Preferences & Location Search): style/need preferences,
+        optional gender/body-shape context, location/weather context,
+        app preferences (units, weather toggle, morning reminder,
+        sizing hints), and offline global + Vietnamese city search.
+      - Wardrobe (US-GAR-001–006, US-WAR-001–003, US-BULK-001 +
+        Catalog, AI Drafts & Photo Replacement): enriched wardrobe
+        browse/filters/sort (18-field summary with hasPhoto,
+        displayName, revision; no image field), manual/photo garment
+        creation, edit, removal, photo attachment, photo replacement,
+        internal curated catalog, pixel-based AI photo drafts, and
+        bulk import queue, AI review, re-analysis, review PATCH, and
+        atomic batch acceptance.
+      - Outfit Advice & Use: personalized Home feed with
+        weather-aware gating, outfit listing/creation (optional
+        wearToday)/detail/delete/by-garment, slot shuffle, like/dislike
+        feedback, save/unsave look, virtual try-on preview, wear
+        events with immutable garment snapshots and streak calculation,
+        profile summary, wear-today shortcut, and wardrobe-aware
+        stylist chat with reset.
+      - Wardrobe Intelligence: live insights overview (including
+        rotation balance, rewear savings, style balance, and
+        versatility widgets), capsule slot coverage & unworn rotation,
+        most-paired pieces (with category aliases), Wardrobe DNA
+        (34-color hex palette, traits, fabrics, seasons), 10 curated
+        capsule gaps evaluated live via OutfitEvaluationPolicy,
+        persistent wishlist toggling, and idempotent mark-owned.
 
     Authentication model:
       - Access tokens are HS256-signed JWTs.
@@ -65,8 +79,8 @@ info:
     owner, through the application.
 
     This specification does not introduce endpoints for
-    session listing, all-device logout, replacing or removing a
-    garment's photo, or public profiles.
+    session listing, all-device logout, removing a garment's
+    photo without replacement, or public profiles.
 
     Bulk import (US-BULK-001) queues several selected photos as
     one batch of server-identified items. Each photo is staged
