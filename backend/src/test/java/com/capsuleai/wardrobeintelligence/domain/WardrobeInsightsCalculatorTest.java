@@ -148,6 +148,7 @@ class WardrobeInsightsCalculatorTest {
 
         List<UnwornItem> unworn = WardrobeInsightsCalculator.computeUnwornItems(garments, wears, lastWorn, TODAY);
         assertThat(unworn).extracting(UnwornItem::itemId).containsExactly(redTopId, coatId);
+        assertThat(unworn).extracting(UnwornItem::category).containsExactly("TOPS", "OUTERWEAR");
 
         Map<UUID, Integer> pairings = Map.of(topId, 6, pantsId, 8, coatId, 4, redTopId, 1);
         List<PairedPiece> bottoms = WardrobeInsightsCalculator.computeMostPaired(

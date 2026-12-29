@@ -96,8 +96,8 @@ class BulkImportAiReviewApiIT extends WardrobeIntegrationTestSupport {
                                 "materials", List.of("COTTON")))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.selected").value(true))
-                .andExpect(jsonPath("$.draft.proposedColor").value("WHITE"))
-                .andExpect(jsonPath("$.draft.proposedMaterials[0]").value("COTTON"));
+                .andExpect(jsonPath("$.draft.color").value("WHITE"))
+                .andExpect(jsonPath("$.draft.materials[0]").value("COTTON"));
 
         // Batch acceptance validation before 404 lookup
         mockMvc.perform(post(BULK_IMPORTS + "/" + UUID.randomUUID() + "/acceptance")

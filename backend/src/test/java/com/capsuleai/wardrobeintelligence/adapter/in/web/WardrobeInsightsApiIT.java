@@ -120,6 +120,7 @@ class WardrobeInsightsApiIT extends IdentityIntegrationTestSupport {
         String trousersGap = bodyOf(getAuthed(INSIGHTS + "/gaps/gap-charcoal-trousers", alice.accessToken())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value("gap-charcoal-trousers"))
+                .andExpect(jsonPath("$.category").value("PANTS"))
                 .andExpect(jsonPath("$.unlockedOutfitsCount").value(2))
                 .andExpect(jsonPath("$.isWishlisted").value(false)));
         List<?> trouserLooks = JsonPath.read(trousersGap, "$.looks");
@@ -134,7 +135,8 @@ class WardrobeInsightsApiIT extends IdentityIntegrationTestSupport {
         getAuthed(INSIGHTS + "/most-paired?category=Bottoms", alice.accessToken())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalItemsCount").value(1))
-                .andExpect(jsonPath("$.items[0].itemId").value(pants.toString()));
+                .andExpect(jsonPath("$.items[0].itemId").value(pants.toString()))
+                .andExpect(jsonPath("$.items[0].category").value("PANTS"));
 
         getAuthed(INSIGHTS + "/most-paired?category=NOT_A_CATEGORY", alice.accessToken())
                 .andExpect(status().isBadRequest())

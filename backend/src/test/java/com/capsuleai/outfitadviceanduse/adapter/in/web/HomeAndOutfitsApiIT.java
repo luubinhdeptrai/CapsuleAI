@@ -60,7 +60,7 @@ class HomeAndOutfitsApiIT extends OutfitAdviceIntegrationTestSupport {
 
         // Shuffle TOP slot swaps to the other top
         String shuffledBody = bodyOf(postAuthed(OUTFITS + "/" + generatedId + "/shuffle",
-                Map.of("slot", "TOP"), alice.accessToken())
+                Map.of("role", "TOP"), alice.accessToken())
                 .andExpect(status().isOk()));
         List<String> shuffledPieces = JsonPath.read(shuffledBody, "$.pieces[*].itemId");
         assertThat(shuffledPieces).contains(pants.id().toString(), shoes.id().toString());
@@ -148,7 +148,7 @@ class HomeAndOutfitsApiIT extends OutfitAdviceIntegrationTestSupport {
         postAuthed(OUTFITS + "/" + UUID.randomUUID() + "/shuffle", Map.of(), alice.accessToken())
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-                .andExpect(jsonPath("$.fieldErrors[0].field").value("slot"))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("role"))
                 .andExpect(jsonPath("$.fieldErrors[0].code").value("REQUIRED"));
 
         // Alice creates outfit with wearToday = true

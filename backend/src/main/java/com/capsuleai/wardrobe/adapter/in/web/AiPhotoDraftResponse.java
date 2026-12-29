@@ -7,7 +7,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Response representation of an unconfirmed AI garment photo draft. */
+/**
+ * An unconfirmed AI garment photo draft. The proposed attributes use the same field names as a garment
+ * and as {@link BulkImportReviewUpdateRequest}.
+ */
 public record AiPhotoDraftResponse(
         UUID id,
         UUID photoUploadId,
@@ -15,17 +18,17 @@ public record AiPhotoDraftResponse(
         String status,
         String flagLabel,
         BigDecimal matchConfidence,
-        String proposedCategory,
-        String proposedSubtype,
-        String proposedColor,
-        List<String> proposedMaterials,
-        String proposedPattern,
-        List<String> proposedStyles,
-        String proposedFit,
-        String proposedNeckline,
-        String proposedSleeveLength,
-        String proposedLength,
-        String proposedSilhouette,
+        String category,
+        String subtype,
+        String color,
+        List<String> materials,
+        String pattern,
+        List<String> styles,
+        String fit,
+        String neckline,
+        String sleeveLength,
+        String length,
+        String silhouette,
         List<String> detectedTags,
         String materialSummary,
         boolean selected,

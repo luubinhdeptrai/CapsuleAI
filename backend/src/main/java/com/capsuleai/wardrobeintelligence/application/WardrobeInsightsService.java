@@ -333,7 +333,7 @@ public final class WardrobeInsightsService {
         return new GapView(
                 candidate.id(),
                 candidate.title(),
-                WardrobeInsightsCalculator.categoryLabel(candidate.category()),
+                candidate.category(),
                 candidate.estimatedPrice(),
                 candidate.wearDuration(),
                 candidate.thumbLabel(),

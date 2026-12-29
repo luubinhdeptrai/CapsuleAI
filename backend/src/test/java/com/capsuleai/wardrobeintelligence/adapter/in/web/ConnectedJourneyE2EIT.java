@@ -160,7 +160,7 @@ class ConnectedJourneyE2EIT extends IdentityIntegrationTestSupport {
                 Map.of("selected", true, "category", "PANTS", "color", "DARK_GRAY"),
                 token)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.draft.proposedColor").value("DARK_GRAY"));
+                .andExpect(jsonPath("$.draft.color").value("DARK_GRAY"));
 
         postAuthed("/api/v1/wardrobe/bulk-imports/" + batchId + "/acceptance",
                 Map.of("confirmed", true,
@@ -184,7 +184,7 @@ class ConnectedJourneyE2EIT extends IdentityIntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(outfitId));
 
-        postAuthed("/api/v1/outfits/" + outfitId + "/shuffle", Map.of("slot", "BOTTOM"), token)
+        postAuthed("/api/v1/outfits/" + outfitId + "/shuffle", Map.of("role", "BOTTOM"), token)
                 .andExpect(status().isOk());
 
         postAuthed("/api/v1/outfits/" + outfitId + "/feedback", Map.of("sentiment", "LIKE"), token)

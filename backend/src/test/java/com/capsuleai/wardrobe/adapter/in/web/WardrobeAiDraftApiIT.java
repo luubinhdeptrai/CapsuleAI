@@ -60,9 +60,9 @@ class WardrobeAiDraftApiIT extends WardrobeIntegrationTestSupport {
                         .content(JSON.writeValueAsString(Map.of("photoUploadId", photoId.toString()))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.photoUploadId").value(photoId.toString()))
-                .andExpect(jsonPath("$.proposedCategory").value("TOPS"))
-                .andExpect(jsonPath("$.proposedColor").value("NAVY"))
-                .andExpect(jsonPath("$.proposedPattern").value("SOLID"))
+                .andExpect(jsonPath("$.category").value("TOPS"))
+                .andExpect(jsonPath("$.color").value("NAVY"))
+                .andExpect(jsonPath("$.pattern").value("SOLID"))
                 .andExpect(jsonPath("$.status").value("READY"))
                 .andExpect(jsonPath("$.selected").value(true))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
@@ -104,13 +104,13 @@ class WardrobeAiDraftApiIT extends WardrobeIntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(JSON.writeValueAsString(Map.of("photoUploadId", pantsPhoto.toString()))))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.proposedCategory").value("PANTS"))
-                .andExpect(jsonPath("$.proposedColor").value("BROWN"))
-                .andExpect(jsonPath("$.proposedLength").value("LONG"))
-                .andExpect(jsonPath("$.proposedSilhouette").value("TAPERED"))
-                .andExpect(jsonPath("$.proposedFit").isEmpty())
-                .andExpect(jsonPath("$.proposedNeckline").isEmpty())
-                .andExpect(jsonPath("$.proposedSleeveLength").isEmpty());
+                .andExpect(jsonPath("$.category").value("PANTS"))
+                .andExpect(jsonPath("$.color").value("BROWN"))
+                .andExpect(jsonPath("$.length").value("LONG"))
+                .andExpect(jsonPath("$.silhouette").value("TAPERED"))
+                .andExpect(jsonPath("$.fit").isEmpty())
+                .andExpect(jsonPath("$.neckline").isEmpty())
+                .andExpect(jsonPath("$.sleeveLength").isEmpty());
     }
 
     @Test

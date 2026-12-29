@@ -245,13 +245,13 @@ Deletes a `USER_CREATED` outfit owned by the caller. Returns `ResponseEntity<Voi
 
 ### `POST /api/v1/outfits/{outfitId}/shuffle`
 
-Swaps the garment in `slot` for the next best owned garment matching that slot not already in the outfit, returning the updated outfit with a recalculated deterministic `id`, `matchScore`, and `summary`. If no alternative garment exists in that slot, returns the unchanged outfit (`200`).
+Swaps the garment in `role` for the next best owned garment matching that slot not already in the outfit, returning the updated outfit with a recalculated deterministic `id`, `matchScore`, and `summary`. If no alternative garment exists in that slot, returns the unchanged outfit (`200`).
 
 - **Request body (`ShuffleOutfitRequest`):**
 
 | Field | Type | Required | Constraints |
 |-------|------|----------|-------------|
-| `slot` | `string` | Yes | Case-insensitive. Accepted aliases: `TOP`/`TOPS`, `DRESS`/`DRESSES`/`DRESSES_JUMPSUITS`/`JUMPSUIT`, `BOTTOM`/`BOTTOMS`/`PANTS`/`SKIRT`/`SKIRTS`, `OUTERWEAR`/`JACKET`/`COAT`/`LAYER`, `SHOE`/`SHOES`/`FOOTWEAR`, `BAG`/`BAGS`/`ACCESSORY`, `HEADWEAR`/`HAT`/`CAP`. Invalid → `400 UNSUPPORTED_VALUE`. |
+| `role` | `string` | Yes | The piece to swap, as named by `pieces[].role`. Case-insensitive. Accepted aliases: `TOP`/`TOPS`, `DRESS`/`DRESSES`/`DRESSES_JUMPSUITS`/`JUMPSUIT`, `BOTTOM`/`BOTTOMS`/`PANTS`/`SKIRT`/`SKIRTS`, `OUTERWEAR`/`JACKET`/`COAT`/`LAYER`, `SHOE`/`SHOES`/`FOOTWEAR`, `BAG`/`BAGS`/`ACCESSORY`, `HEADWEAR`/`HAT`/`CAP`. Invalid → `400 UNSUPPORTED_VALUE`. |
 
 - **Status codes:** `200 OutfitResponse`, `400 VALIDATION_FAILED` (validated before outfit lookup), `401`, `404 OUTFIT_NOT_FOUND`.
 
@@ -509,7 +509,7 @@ curl -sS -X POST "$BASE/outfits" \
 curl -sS -X POST "$BASE/outfits/<outfitId>/shuffle" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"slot":"TOP"}'
+  -d '{"role":"TOP"}'
 
 # Record & clear feedback
 curl -sS -X POST "$BASE/outfits/<outfitId>/feedback" \

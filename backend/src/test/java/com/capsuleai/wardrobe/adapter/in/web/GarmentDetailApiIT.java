@@ -64,6 +64,8 @@ class GarmentDetailApiIT extends WardrobeIntegrationTestSupport {
 
         inspect(tokens.accessToken(), id)
                 .andExpect(jsonPath("$.subtype").value("POLO_SHIRTS"))
+                .andExpect(jsonPath("$.displayName").isNotEmpty())
+                .andExpect(jsonPath("$.hasPhoto").value(false))
                 .andExpect(jsonPath("$.fit").value("SLIM"))
                 .andExpect(jsonPath("$.neckline").value("SHIRT_COLLAR"))
                 .andExpect(jsonPath("$.sleeveLength").value("SHORT_SLEEVE"))

@@ -293,7 +293,7 @@ public final class WardrobeInsightsCalculator {
                         g.id().toString(),
                         g.id(),
                         g.displayName(),
-                        categoryLabel(g.category()),
+                        g.category(),
                         pairingCounts.getOrDefault(g.id(), 0),
                         iconForCategory(g.category())))
                 .sorted(Comparator.comparingInt(PairedPiece::looksCount).reversed()
@@ -328,7 +328,7 @@ public final class WardrobeInsightsCalculator {
                         g.id().toString(),
                         g.id(),
                         g.displayName(),
-                        categoryLabel(g.category()),
+                        g.category(),
                         idleLabel,
                         idleDays,
                         wears,

@@ -1,5 +1,6 @@
 package com.capsuleai.wardrobe.adapter.in.web;
 
+import com.capsuleai.wardrobe.application.GarmentDisplayNames;
 import com.capsuleai.wardrobe.domain.Brand;
 import com.capsuleai.wardrobe.domain.ControlledValue;
 import com.capsuleai.wardrobe.domain.Garment;
@@ -19,6 +20,9 @@ import java.util.UUID;
  * eligibility policy is approved, so none is stored or computed (FR-GAR-004).
  * {@code recordedUse} says whether reported-use evidence exists; no Wear
  * capability exists yet, so it is UNAVAILABLE, never zero (US-WAR-002 AC-07).
+ *
+ * <p>{@code displayName} and {@code hasPhoto} are those of {@link GarmentSummaryResponse}: this response
+ * carries every field of the summary under the same name.
  *
  * <p>{@code revision} is the opaque version of the accepted profile (US-GAR-002, OPEN-S3-04);
  * an editor sends it back unchanged as {@code expectedRevision}.
@@ -43,6 +47,8 @@ public record GarmentResponse(
         RecordedUseResponse recordedUse,
         String createdAt,
         String revision,
+        String displayName,
+        boolean hasPhoto,
         GarmentPhotoResponse photo) {
 
     static final String ELIGIBILITY_NOT_EVALUATED = "NOT_EVALUATED";
@@ -69,6 +75,8 @@ public record GarmentResponse(
                 RecordedUseResponse.UNAVAILABLE,
                 garment.createdAt().toString(),
                 Long.toString(garment.revision()),
+                GarmentDisplayNames.from(profile),
+                garment.photo().isPresent(),
                 garment.photo().map(GarmentPhotoResponse::from).orElse(null));
     }
 

@@ -86,7 +86,7 @@ Core capsule targets total **15** essentials: `tops` (5), `bottoms` [`PANTS` + `
 | `id` | `string` | No | String representation of `itemId`. |
 | `itemId` | `string` (UUID) | No | Owned garment ID. |
 | `name` | `string` | No | Garment `displayName`. |
-| `category` | `string` | No | Humanized category label (e.g. `"Tops"`, `"Outerwear"`, `"Dresses/Jumpsuits"`). |
+| `category` | `string` | No | `GarmentCategory` code (e.g. `"TOPS"`, `"DRESSES_JUMPSUITS"`). |
 | `looksCount` | `integer` | No | Pairing count from `OutfitEvaluationPolicy.evaluate(...)`. |
 | `icon` | `string` | No | Category icon token. |
 
@@ -99,7 +99,7 @@ Includes garments with `wearCount == 0` **or** `idleDays >= 14` (sorted by `wear
 | `id` | `string` | No | String representation of `itemId`. |
 | `itemId` | `string` (UUID) | No | Owned garment ID. |
 | `name` | `string` | No | Garment `displayName`. |
-| `category` | `string` | No | Humanized category label. |
+| `category` | `string` | No | `GarmentCategory` code. |
 | `idleLabel` | `string` | No | `"Unworn"`, `"Unworn · <n>d"`, `"Worn today"`, or `"<n>d idle"`. |
 | `idleDays` | `integer` | No | Days since last wear date (or creation date if never worn), floored at `0`. |
 | `wearCount` | `integer` | No | Total recorded wears from `ReportedUseSummaryQuery`. |
@@ -161,7 +161,7 @@ Nested widget records:
 | --- | --- | --- | --- |
 | `id` | `string` | No | Curated gap ID (e.g. `"gap-navy-blazer"`). |
 | `title` | `string` | No | Display title (e.g. `"Tailored Navy Blazer"`). |
-| `category` | `string` | No | Humanized category label. |
+| `category` | `string` | No | `GarmentCategory` code. |
 | `estimatedPrice` | `string` | No | Display estimate (e.g. `"$195"`). |
 | `wearDuration` | `string` | No | Expected lifespan label (e.g. `"5+ yrs"`). |
 | `thumbLabel` | `string` | No | Short card label (e.g. `"Navy Blazer"`). |
@@ -364,7 +364,7 @@ curl -sS -H "Authorization: Bearer $TOKEN" \
       "id": "980dd390-7849-4619-91d3-f4dd008e9b7b",
       "itemId": "980dd390-7849-4619-91d3-f4dd008e9b7b",
       "name": "Black Pants · Arket",
-      "category": "Pants",
+      "category": "PANTS",
       "looksCount": 2,
       "icon": "pants"
     }
@@ -423,7 +423,7 @@ curl -sS -H "Authorization: Bearer $TOKEN" \
 {
   "id": "gap-charcoal-trousers",
   "title": "Charcoal Tailored Trousers",
-  "category": "Pants",
+  "category": "PANTS",
   "estimatedPrice": "$110",
   "wearDuration": "3–4 yrs",
   "thumbLabel": "Charcoal Trousers",

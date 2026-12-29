@@ -95,11 +95,11 @@ public class OutfitController {
             @PathVariable String outfitId,
             @RequestBody ShuffleOutfitRequest request) {
         List<OutfitFieldViolation> errors = new ArrayList<>();
-        String rawSlot = WebValidation.requireNonBlank(errors, "slot", request.slot());
+        String rawRole = WebValidation.requireNonBlank(errors, "role", request.role());
         WebValidation.throwIfAny(errors);
 
-        OutfitSlot slot = OutfitSlot.parseRequestedSlot(rawSlot)
-                .orElseThrow(() -> OutfitValidationException.single("slot", "UNSUPPORTED_VALUE"));
+        OutfitSlot slot = OutfitSlot.parseRequestedSlot(rawRole)
+                .orElseThrow(() -> OutfitValidationException.single("role", "UNSUPPORTED_VALUE"));
         return OutfitResponse.from(outfitService.shuffleOutfit(owner.accountId(), outfitId, slot));
     }
 

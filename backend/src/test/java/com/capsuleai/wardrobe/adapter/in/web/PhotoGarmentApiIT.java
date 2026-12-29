@@ -31,6 +31,7 @@ class PhotoGarmentApiIT extends WardrobeIntegrationTestSupport {
         String created = addGarment(tokens.accessToken(), UUID.randomUUID().toString(), withPhoto(photo,
                 "subtype", "T_SHIRTS", "brand", "Uniqlo"))
                 .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.hasPhoto").value(true))
                 .andExpect(jsonPath("$.photo.contentType").value("image/jpeg"))
                 .andExpect(jsonPath("$.photo.width").value(1200))
                 .andExpect(jsonPath("$.photo.height").value(1600))

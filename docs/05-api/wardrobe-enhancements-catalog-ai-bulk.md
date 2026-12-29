@@ -168,7 +168,7 @@ All 3 fields are validated as **required before any `404` or database lookup**.
 
 #### Response `200 OK` — `GarmentResponse`
 
-Returns the updated garment with all accepted properties, incremented `revision`, `photo: { contentType, width, height }`, `recommendationEligibility: "NOT_EVALUATED"`, and `recordedUse: { availability: "UNAVAILABLE" }`.
+Returns the updated garment with all accepted properties, incremented `revision`, `displayName` and `hasPhoto` as in the summary, `photo: { contentType, width, height }`, `recommendationEligibility: "NOT_EVALUATED"`, and `recordedUse: { availability: "UNAVAILABLE" }`.
 
 #### Example Request
 
@@ -320,17 +320,17 @@ The analyzer estimates:
 | `status` | `string` | No | `READY`, `FLAGGED`, or `FAILED`. |
 | `flagLabel` | `string` | Yes | Human-readable reason when `FLAGGED` or `FAILED`; `null` when `READY`. |
 | `matchConfidence` | `number` (`NUMERIC(4,3)`) | No | Confidence score between `0.000` and `1.000`. |
-| `proposedCategory` | `string` | No | `GarmentCategory` code. |
-| `proposedSubtype` | `string` | Yes | `GarmentSubtype` code. |
-| `proposedColor` | `string` | No | `GarmentColor` code. |
-| `proposedMaterials` | `string[]` | No | `GarmentMaterial` codes (`[]` if none). |
-| `proposedPattern` | `string` | Yes | `GarmentPattern` code. |
-| `proposedStyles` | `string[]` | No | `GarmentStyle` codes (`[]` if none). |
-| `proposedFit` | `string` | Yes | `GarmentFit` code (`TOPS` only). |
-| `proposedNeckline` | `string` | Yes | `GarmentNeckline` code (`TOPS` only). |
-| `proposedSleeveLength` | `string` | Yes | `GarmentSleeveLength` code (`TOPS` only). |
-| `proposedLength` | `string` | Yes | `GarmentLength` code (`TOPS` or `PANTS` only). |
-| `proposedSilhouette` | `string` | Yes | `GarmentSilhouette` code (`PANTS` only). |
+| `category` | `string` | No | `GarmentCategory` code. |
+| `subtype` | `string` | Yes | `GarmentSubtype` code. |
+| `color` | `string` | No | `GarmentColor` code. |
+| `materials` | `string[]` | No | `GarmentMaterial` codes (`[]` if none). |
+| `pattern` | `string` | Yes | `GarmentPattern` code. |
+| `styles` | `string[]` | No | `GarmentStyle` codes (`[]` if none). |
+| `fit` | `string` | Yes | `GarmentFit` code (`TOPS` only). |
+| `neckline` | `string` | Yes | `GarmentNeckline` code (`TOPS` only). |
+| `sleeveLength` | `string` | Yes | `GarmentSleeveLength` code (`TOPS` only). |
+| `length` | `string` | Yes | `GarmentLength` code (`TOPS` or `PANTS` only). |
+| `silhouette` | `string` | Yes | `GarmentSilhouette` code (`PANTS` only). |
 | `detectedTags` | `string[]` | No | Humanized display chips derived from proposed attributes. |
 | `materialSummary` | `string` | No | Short summary string (e.g. `"Likely Cotton · Solid"`). |
 | `selected` | `boolean` | No | Defaults to `true` for `READY`/`FLAGGED`, `false` for `FAILED`. |
@@ -362,17 +362,17 @@ curl -sS -X POST "http://localhost:8080/api/v1/wardrobe/ai-drafts" \
   "status": "READY",
   "flagLabel": null,
   "matchConfidence": 0.860,
-  "proposedCategory": "TOPS",
-  "proposedSubtype": "T_SHIRTS",
-  "proposedColor": "NAVY",
-  "proposedMaterials": ["COTTON"],
-  "proposedPattern": "SOLID",
-  "proposedStyles": ["CASUAL", "MINIMALIST"],
-  "proposedFit": "REGULAR",
-  "proposedNeckline": "ROUND",
-  "proposedSleeveLength": "SHORT_SLEEVE",
-  "proposedLength": "HIP",
-  "proposedSilhouette": null,
+  "category": "TOPS",
+  "subtype": "T_SHIRTS",
+  "color": "NAVY",
+  "materials": ["COTTON"],
+  "pattern": "SOLID",
+  "styles": ["CASUAL", "MINIMALIST"],
+  "fit": "REGULAR",
+  "neckline": "ROUND",
+  "sleeveLength": "SHORT_SLEEVE",
+  "length": "HIP",
+  "silhouette": null,
   "detectedTags": ["Navy", "T-shirts", "Solid", "Casual"],
   "materialSummary": "Likely Cotton · Solid",
   "selected": true,
