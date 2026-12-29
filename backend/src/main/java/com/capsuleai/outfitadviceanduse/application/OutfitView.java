@@ -18,5 +18,6 @@ public record OutfitView(
         String postType,
         String userFeedback,
         boolean isSaved,
+        boolean isShared,
         List<OutfitPieceView> pieces) {
 }

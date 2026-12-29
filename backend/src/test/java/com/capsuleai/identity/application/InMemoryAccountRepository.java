@@ -4,6 +4,7 @@ import com.capsuleai.identity.application.ports.AccountRepository;
 import com.capsuleai.identity.domain.Account;
 import com.capsuleai.identity.domain.EmailAddress;
 import com.capsuleai.identity.domain.PasswordHash;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,6 +46,11 @@ final class InMemoryAccountRepository implements AccountRepository {
     @Override
     public synchronized Optional<Account> findById(UUID accountId) {
         return accountsByEmail.values().stream().filter(account -> account.id().equals(accountId)).findFirst();
+    }
+
+    @Override
+    public synchronized List<Account> findAllByIds(Collection<UUID> accountIds) {
+        return accountsByEmail.values().stream().filter(account -> accountIds.contains(account.id())).toList();
     }
 
     synchronized List<Account> all() {

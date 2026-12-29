@@ -3,6 +3,8 @@ package com.capsuleai.identity.application.ports;
 import com.capsuleai.identity.domain.Account;
 import com.capsuleai.identity.domain.EmailAddress;
 import com.capsuleai.identity.domain.PasswordHash;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,6 +27,9 @@ public interface AccountRepository {
 
     /** @return the account with this id, if any */
     Optional<Account> findById(UUID accountId);
+
+    /** @return the accounts that exist among these ids, in no particular order */
+    List<Account> findAllByIds(Collection<UUID> accountIds);
 
     /**
      * Reads the account's current password hash and holds a SHARED lock on the

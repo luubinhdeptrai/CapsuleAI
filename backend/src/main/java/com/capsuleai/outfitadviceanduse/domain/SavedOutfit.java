@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+/** @param sharedAt when the owner shared it with other users, or {@code null} while it is private */
 public record SavedOutfit(
         UUID id,
         UUID ownerAccountId,
@@ -15,7 +16,8 @@ public record SavedOutfit(
         int matchScore,
         List<SavedOutfitGarment> garments,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        Instant sharedAt) {
 
     public SavedOutfit {
         Objects.requireNonNull(id, "id");

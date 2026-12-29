@@ -5,12 +5,14 @@ import com.capsuleai.outfitadviceanduse.adapter.out.persistence.JdbcChatMessageR
 import com.capsuleai.outfitadviceanduse.adapter.out.persistence.JdbcOutfitFeedbackRepository;
 import com.capsuleai.outfitadviceanduse.adapter.out.persistence.JdbcOutfitRepository;
 import com.capsuleai.outfitadviceanduse.adapter.out.persistence.JdbcSavedLookRepository;
+import com.capsuleai.outfitadviceanduse.adapter.out.persistence.JdbcSharedOutfitRepository;
 import com.capsuleai.outfitadviceanduse.adapter.out.persistence.JdbcTryOnPreviewRepository;
 import com.capsuleai.outfitadviceanduse.adapter.out.persistence.JdbcWearEventRepository;
 import com.capsuleai.outfitadviceanduse.adapter.out.persistence.SpringOutfitTransactions;
 import com.capsuleai.outfitadviceanduse.adapter.out.stylist.WardrobeAwareStylistReplyGenerator;
 import com.capsuleai.outfitadviceanduse.api.OutfitEvaluationPolicy;
 import com.capsuleai.outfitadviceanduse.api.ReportedUseSummaryQuery;
+import com.capsuleai.outfitadviceanduse.application.CommunityFeedService;
 import com.capsuleai.outfitadviceanduse.application.HomeFeedService;
 import com.capsuleai.outfitadviceanduse.application.OutfitAssemblySupport;
 import com.capsuleai.outfitadviceanduse.application.OutfitEvaluationPolicyService;
@@ -24,6 +26,7 @@ import com.capsuleai.outfitadviceanduse.application.ports.OutfitFeedbackReposito
 import com.capsuleai.outfitadviceanduse.application.ports.OutfitRepository;
 import com.capsuleai.outfitadviceanduse.application.ports.OutfitTransactions;
 import com.capsuleai.outfitadviceanduse.application.ports.SavedLookRepository;
+import com.capsuleai.outfitadviceanduse.application.ports.SharedOutfitRepository;
 import com.capsuleai.outfitadviceanduse.application.ports.StylistReplyGenerator;
 import com.capsuleai.outfitadviceanduse.application.ports.TryOnPreviewRepository;
 import com.capsuleai.outfitadviceanduse.application.ports.WearEventRepository;
@@ -54,6 +57,11 @@ public class OutfitAdviceAndUseConfiguration {
     @Bean
     OutfitRepository outfitRepository(JdbcClient jdbcClient) {
         return new JdbcOutfitRepository(jdbcClient);
+    }
+
+    @Bean
+    SharedOutfitRepository sharedOutfitRepository(JdbcClient jdbcClient) {
+        return new JdbcSharedOutfitRepository(jdbcClient);
     }
 
     @Bean
@@ -102,6 +110,7 @@ public class OutfitAdviceAndUseConfiguration {
             CurrentPersonalContextSnapshot currentPersonalContextSnapshot,
             CurrentWardrobeSnapshot currentWardrobeSnapshot,
             OutfitRepository outfitRepository,
+            SharedOutfitRepository sharedOutfitRepository,
             OutfitFeedbackRepository outfitFeedbackRepository,
             SavedLookRepository savedLookRepository,
             WearEventRepository wearEventRepository,
@@ -111,6 +120,7 @@ public class OutfitAdviceAndUseConfiguration {
                 currentPersonalContextSnapshot,
                 currentWardrobeSnapshot,
                 outfitRepository,
+                sharedOutfitRepository,
                 outfitFeedbackRepository,
                 savedLookRepository,
                 wearEventRepository,
@@ -120,6 +130,12 @@ public class OutfitAdviceAndUseConfiguration {
     @Bean
     HomeFeedService homeFeedService(OutfitAssemblySupport assemblySupport, Clock clock) {
         return new HomeFeedService(assemblySupport, clock);
+    }
+
+    @Bean
+    CommunityFeedService communityFeedService(
+            SharedOutfitRepository sharedOutfitRepository, CurrentAccountIdentity currentAccountIdentity) {
+        return new CommunityFeedService(sharedOutfitRepository, currentAccountIdentity);
     }
 
     @Bean

@@ -9,6 +9,7 @@ public record OutfitPieceResponse(
         String name,
         String role,
         String category,
+        String subtype,
         String color,
         String brand,
         boolean hasPhoto) {
@@ -20,6 +21,7 @@ public record OutfitPieceResponse(
                 view.name(),
                 view.role(),
                 view.category(),
+                view.subtype(),
                 view.color(),
                 view.brand(),
                 view.hasPhoto());

@@ -8,6 +8,8 @@ import com.capsuleai.identity.domain.PasswordHash;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -61,7 +63,22 @@ public final class JdbcAccountRepository implements AccountRepository {
                 .optional();
     }
 
-        @Override
+    @Override
+    public List<Account> findAllByIds(Collection<UUID> accountIds) {
+        if (accountIds.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.sql("""
+                        SELECT id, email, password_hash, display_name, created_at
+                        FROM identity.identity_account
+                        WHERE id IN (:ids)
+                        """)
+                .param("ids", accountIds)
+                .query(JdbcAccountRepository::mapAccount)
+                .list();
+    }
+
+    @Override
     public Optional<PasswordHash> lockCredentialAgainstChange(UUID accountId) {
         return jdbc.sql("""
                         SELECT password_hash

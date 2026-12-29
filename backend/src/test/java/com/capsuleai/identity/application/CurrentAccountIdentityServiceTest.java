@@ -6,6 +6,8 @@ import com.capsuleai.identity.domain.DisplayName;
 import com.capsuleai.identity.domain.EmailAddress;
 import com.capsuleai.identity.domain.PasswordHash;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -57,6 +59,23 @@ class CurrentAccountIdentityServiceTest {
         CurrentAccountIdentityService service = new CurrentAccountIdentityService(new InMemoryAccountRepository());
         assertThat(service.findByAccountId(UUID.randomUUID())).isEmpty();
         assertThat(service.findProfileByAccountId(UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void findsSeveralAccountsAtOnceAndLeavesOutUnknownOnes() {
+        InMemoryAccountRepository accounts = new InMemoryAccountRepository();
+        UUID linh = UUID.randomUUID();
+        UUID minh = UUID.randomUUID();
+        accounts.addIfEmailAvailable(new Account(linh, new EmailAddress("linh@example.com"),
+                new PasswordHash("hash"), Optional.of(new DisplayName("Linh")), CREATED_AT));
+        accounts.addIfEmailAvailable(new Account(minh, new EmailAddress("minh@example.com"),
+                new PasswordHash("hash"), Optional.empty(), CREATED_AT));
+
+        CurrentAccountIdentityService service = new CurrentAccountIdentityService(accounts);
+
+        assertThat(service.findByAccountIds(List.of(linh, minh, UUID.randomUUID()))).containsOnly(
+                Map.entry(linh, new AccountIdentitySummary(linh, "linh@example.com", "Linh", "@linh")),
+                Map.entry(minh, new AccountIdentitySummary(minh, "minh@example.com", null, "@minh")));
     }
 
     @Test

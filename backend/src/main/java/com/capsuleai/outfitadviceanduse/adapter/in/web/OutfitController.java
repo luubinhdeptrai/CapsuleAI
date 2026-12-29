@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Thin controller for outfit generation, user-created outfits, shuffle, feedback, saves, and try-on preview. */
+/** Thin controller for outfit generation, user-created outfits, sharing, shuffle, feedback, saves, and try-on preview. */
 @RestController
 @RequestMapping("/api/v1/outfits")
 public class OutfitController {
@@ -86,6 +86,22 @@ public class OutfitController {
             @PathVariable String outfitId) {
         UUID parsedId = WebValidation.requirePathUuid("outfitId", outfitId);
         outfitService.deleteOutfit(owner.accountId(), parsedId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{outfitId}/share")
+    public ResponseEntity<Void> share(
+            @AuthenticationPrincipal AuthenticatedAccount owner,
+            @PathVariable String outfitId) {
+        outfitService.shareOutfit(owner.accountId(), WebValidation.requirePathUuid("outfitId", outfitId));
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/{outfitId}/share")
+    public ResponseEntity<Void> unshare(
+            @AuthenticationPrincipal AuthenticatedAccount owner,
+            @PathVariable String outfitId) {
+        outfitService.unshareOutfit(owner.accountId(), WebValidation.requirePathUuid("outfitId", outfitId));
         return ResponseEntity.noContent().build();
     }
 

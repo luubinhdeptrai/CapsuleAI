@@ -5,6 +5,7 @@ import com.capsuleai.identity.api.CurrentAccountIdentity;
 import com.capsuleai.outfitadviceanduse.application.ports.OutfitFeedbackRepository;
 import com.capsuleai.outfitadviceanduse.application.ports.OutfitRepository;
 import com.capsuleai.outfitadviceanduse.application.ports.SavedLookRepository;
+import com.capsuleai.outfitadviceanduse.application.ports.SharedOutfitRepository;
 import com.capsuleai.outfitadviceanduse.application.ports.WearEventRepository;
 import com.capsuleai.outfitadviceanduse.domain.FeedbackSentiment;
 import com.capsuleai.outfitadviceanduse.domain.OutfitEvaluator;
@@ -15,6 +16,7 @@ import com.capsuleai.outfitadviceanduse.domain.OutfitSlot;
 import com.capsuleai.outfitadviceanduse.domain.SavedLook;
 import com.capsuleai.outfitadviceanduse.domain.SavedOutfit;
 import com.capsuleai.outfitadviceanduse.domain.SavedOutfitGarment;
+import com.capsuleai.outfitadviceanduse.domain.SharedOutfit;
 import com.capsuleai.outfitadviceanduse.domain.WearEvent;
 import com.capsuleai.outfitadviceanduse.domain.WearEventGarment;
 import com.capsuleai.personalcontext.api.CurrentPersonalContextSnapshot;
@@ -40,6 +42,7 @@ import java.util.UUID;
 public final class OutfitAssemblySupport {
 
     public record AccountSnapshot(
+            UUID accountId,
             Optional<AccountIdentitySummary> identity,
             PersonalContextSnapshot context,
             List<OwnedGarmentSnapshot> currentGarments,
@@ -78,12 +81,18 @@ public final class OutfitAssemblySupport {
             String outfitKey,
             List<UUID> garmentIds,
             boolean userCreated) {
+
+        /** Shared by another user, so the caller owns none of its garments. */
+        public boolean isCommunity() {
+            return CommunityOutfitViews.POST_TYPE.equals(view.postType());
+        }
     }
 
     private final CurrentAccountIdentity accountIdentity;
     private final CurrentPersonalContextSnapshot personalContext;
     private final CurrentWardrobeSnapshot wardrobeSnapshot;
     private final OutfitRepository outfits;
+    private final SharedOutfitRepository sharedOutfits;
     private final OutfitFeedbackRepository feedback;
     private final SavedLookRepository savedLooks;
     private final WearEventRepository wearEvents;
@@ -94,6 +103,7 @@ public final class OutfitAssemblySupport {
             CurrentPersonalContextSnapshot personalContext,
             CurrentWardrobeSnapshot wardrobeSnapshot,
             OutfitRepository outfits,
+            SharedOutfitRepository sharedOutfits,
             OutfitFeedbackRepository feedback,
             SavedLookRepository savedLooks,
             WearEventRepository wearEvents,
@@ -102,6 +112,7 @@ public final class OutfitAssemblySupport {
         this.personalContext = Objects.requireNonNull(personalContext, "personalContext");
         this.wardrobeSnapshot = Objects.requireNonNull(wardrobeSnapshot, "wardrobeSnapshot");
         this.outfits = Objects.requireNonNull(outfits, "outfits");
+        this.sharedOutfits = Objects.requireNonNull(sharedOutfits, "sharedOutfits");
         this.feedback = Objects.requireNonNull(feedback, "feedback");
         this.savedLooks = Objects.requireNonNull(savedLooks, "savedLooks");
         this.wearEvents = Objects.requireNonNull(wearEvents, "wearEvents");
@@ -182,7 +193,7 @@ public final class OutfitAssemblySupport {
                 wearCounts);
 
         return new AccountSnapshot(
-                identity, ctx, current, garmentsById, inputs, userOutfits,
+                accountId, identity, ctx, current, garmentsById, inputs, userOutfits,
                 feedbackByKey, savedByKey, savedIds, events, scoringContext);
     }
 
@@ -222,6 +233,7 @@ public final class OutfitAssemblySupport {
                             live != null ? live.displayName() : g.snapshotName(),
                             g.slotRole().name(),
                             live != null ? live.category() : g.snapshotCategory(),
+                            live != null ? live.subtype() : g.snapshotSubtype(),
                             live != null ? live.color() : g.snapshotColor(),
                             live != null ? live.brand() : g.snapshotBrand(),
                             live != null && live.hasPhoto());
@@ -242,6 +254,7 @@ public final class OutfitAssemblySupport {
                 outfit.origin() == OutfitOrigin.USER_CREATED ? "USER_OUTFIT" : "GENERATED",
                 sentiment == null ? null : sentiment.name(),
                 saved,
+                outfit.sharedAt() != null,
                 pieces);
     }
 
@@ -260,6 +273,7 @@ public final class OutfitAssemblySupport {
                         g.displayName(),
                         OutfitSlot.fromCategory(g.category()).name(),
                         g.category(),
+                        g.subtype(),
                         g.color(),
                         g.brand(),
                         g.hasPhoto()))
@@ -279,6 +293,7 @@ public final class OutfitAssemblySupport {
                 "GENERATED",
                 sentiment == null ? null : sentiment.name(),
                 saved,
+                false,
                 pieces);
     }
 
@@ -299,7 +314,15 @@ public final class OutfitAssemblySupport {
             }
         }
 
-        // 2. Generated outfits (search all evaluated combinations, not just top 20)
+        // 2. Outfit another user has shared
+        if (parsedUuid != null) {
+            Optional<SharedOutfit> shared = sharedOutfits.findById(snapshot.accountId(), parsedUuid);
+            if (shared.isPresent()) {
+                return Optional.of(resolveShared(shared.get()));
+            }
+        }
+
+        // 3. Generated outfits (search all evaluated combinations, not just top 20)
         OutfitEvaluator.Result evaluated = evaluate(snapshot);
         for (OutfitEvaluator.Candidate candidate : evaluated.allEvaluatedOutfits()) {
             boolean matches = (parsedUuid != null && candidate.outfitId().equals(parsedUuid))
@@ -310,7 +333,7 @@ public final class OutfitAssemblySupport {
             }
         }
 
-        // 3. Saved look owned by caller (e.g. from a shuffled combo or older closet state)
+        // 4. Saved look owned by caller (e.g. from a shuffled combo or older closet state)
         for (SavedLook saved : snapshot.savedLooksByKey().values()) {
             UUID detId = saved.garmentIds().isEmpty() ? null : OutfitKey.deterministicId(saved.garmentIds());
             boolean matches = saved.outfitKey().equals(trimmed)
@@ -325,10 +348,15 @@ public final class OutfitAssemblySupport {
                                 g.displayName(),
                                 OutfitSlot.fromCategory(g.category()).name(),
                                 g.category(),
+                                g.subtype(),
                                 g.color(),
                                 g.brand(),
                                 g.hasPhoto()))
                         .toList();
+                if (pieces.isEmpty() && parseUuidOrNull(saved.outfitKey()) != null) {
+                    // Saved from an outfit that has since been withdrawn by its creator.
+                    continue;
+                }
                 UUID id = detId != null ? detId : OutfitKey.deterministicIdFromKey(saved.outfitKey());
                 FeedbackSentiment sentiment = lookupFeedback(snapshot, id.toString(), saved.outfitKey());
                 List<OutfitEvaluator.GarmentInput> liveInputs = saved.garmentIds().stream()
@@ -355,12 +383,22 @@ public final class OutfitAssemblySupport {
                         "GENERATED",
                         sentiment == null ? null : sentiment.name(),
                         true,
+                        false,
                         pieces);
                 return Optional.of(new ResolvedOutfit(view, saved.outfitKey(), saved.garmentIds(), false));
             }
         }
 
         return Optional.empty();
+    }
+
+    private ResolvedOutfit resolveShared(SharedOutfit shared) {
+        AccountIdentitySummary creator = accountIdentity.findByAccountId(shared.outfit().ownerAccountId()).orElse(null);
+        return new ResolvedOutfit(
+                CommunityOutfitViews.toView(shared, creator),
+                shared.outfit().id().toString(),
+                shared.outfit().garments().stream().map(SavedOutfitGarment::garmentId).toList(),
+                false);
     }
 
     public List<OwnedGarmentSnapshot> resolveOwnedGarmentsOrThrow(UUID accountId, List<UUID> requestedIds) {

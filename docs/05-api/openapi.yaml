@@ -2,10 +2,10 @@ openapi: 3.1.0
 
 info:
   title: CapsuleAI API
-  version: 0.18.0
+  version: 0.19.0
   description: |
     CapsuleAI Backend API (Sprints 1–4 plus missing-API waves 1–3,
-    60 paths / 121 schemas). For module-by-module integration guides,
+    62 paths / 122 schemas). For module-by-module integration guides,
     frontend mapping, and conventions, see `docs/05-api/README.md`.
 
     Covers:
@@ -28,7 +28,8 @@ info:
       - Outfit Advice & Use: personalized Home feed with
         weather-aware gating, outfit listing/creation (optional
         wearToday)/detail/delete/by-garment, slot shuffle, like/dislike
-        feedback, save/unsave look, virtual try-on preview, wear
+        feedback, save/unsave look, the community feed of outfits
+        other users shared, share/unshare, virtual try-on preview, wear
         events with immutable garment snapshots and streak calculation,
         profile summary, wear-today shortcut, and wardrobe-aware
         stylist chat with reset.
@@ -2665,6 +2666,58 @@ paths:
         "503":
           $ref: "#/components/responses/Unavailable"
 
+  /api/v1/community/outfits:
+    get:
+      tags:
+        - OutfitAdvice
+      operationId: listCommunityOutfits
+      summary: Browse outfits shared by other users
+      description: |
+        Outfits that accounts other than the caller have shared, most
+        recently shared first. It does not depend on the caller's
+        wardrobe. Pieces come from the outfit's own snapshot;
+        creatorLocation is null and hasPhoto false. Like, save and
+        try on use the /api/v1/outfits/{outfitId} operations;
+        DISLIKE is 400 UNSUPPORTED_VALUE.
+      parameters:
+        - name: saved
+          in: query
+          required: false
+          description: When true, only outfits the caller has saved.
+          schema:
+            type: boolean
+            default: false
+        - name: limit
+          in: query
+          required: false
+          description: Page size; values outside 1..50 are clamped.
+          schema:
+            type: integer
+            default: 10
+        - name: cursor
+          in: query
+          required: false
+          description: |
+            The nextCursor of the previous page, unchanged. Any other
+            value is 400 INVALID_FORMAT.
+          schema:
+            type: string
+            maxLength: 200
+            pattern: "^[A-Za-z0-9_-]+$"
+      responses:
+        "200":
+          description: One page of shared outfits.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommunityOutfitPageResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
   /api/v1/outfits:
     get:
       tags:
@@ -2815,6 +2868,69 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           description: Outfit not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/outfits/{outfitId}/share:
+    post:
+      tags:
+        - OutfitAdvice
+      operationId: shareOutfit
+      summary: Share a custom outfit with other users
+      description: |
+        Shows one of the caller's own user-created outfits in the
+        community feed. Outfits are private until this is called.
+        Sharing again keeps the outfit's place in the feed.
+      parameters:
+        - name: outfitId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Outfit is shared.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: The caller has no such user-created outfit.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    delete:
+      tags:
+        - OutfitAdvice
+      operationId: unshareOutfit
+      summary: Withdraw a custom outfit from other users
+      description: |
+        Makes the outfit private again; its owner keeps it. Also 204
+        when it was not shared.
+      parameters:
+        - name: outfitId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Outfit is private.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: The caller has no such user-created outfit.
           content:
             application/problem+json:
               schema:
@@ -6165,6 +6281,7 @@ components:
         - name
         - role
         - category
+        - subtype
         - color
         - brand
         - hasPhoto
@@ -6181,6 +6298,8 @@ components:
           type: string
         category:
           type: string
+        subtype:
+          type: [string, "null"]
         color:
           type: string
         brand:
@@ -6204,6 +6323,7 @@ components:
         - postType
         - userFeedback
         - isSaved
+        - isShared
         - pieces
       properties:
         id:
@@ -6229,14 +6349,31 @@ components:
           type: integer
         postType:
           type: [string, "null"]
+          description: USER_OUTFIT, GENERATED or COMMUNITY (shared by another user).
         userFeedback:
           type: [string, "null"]
         isSaved:
+          type: boolean
+        isShared:
           type: boolean
         pieces:
           type: array
           items:
             $ref: "#/components/schemas/OutfitPieceResponse"
+
+    CommunityOutfitPageResponse:
+      type: object
+      required:
+        - outfits
+        - nextCursor
+      properties:
+        outfits:
+          type: array
+          items:
+            $ref: "#/components/schemas/OutfitResponse"
+        nextCursor:
+          type: [string, "null"]
+          description: null on the last page.
 
     OutfitListResponse:
       type: object

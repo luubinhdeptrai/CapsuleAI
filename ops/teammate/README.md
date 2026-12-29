@@ -11,6 +11,7 @@ Full guide (in the repository): `docs/engineering/ci-cd/05_Teammate_Setup_and_Us
 | `compose.yaml` | Four containers: `backend`, `postgres`, `mailpit` (test inbox), `s3mock` (photo storage) |
 | `.env.example` | Template for your private settings |
 | `capsuleai.ps1` | Helper commands for Windows PowerShell |
+| `seed-community.sql` | Optional demo data: mock users and the outfits they shared |
 | `README.md` | This file |
 | `.env` | **Created by you** (`init`). Private: never share or commit it |
 
@@ -70,6 +71,17 @@ Run as `powershell -ExecutionPolicy Bypass -File .\capsuleai.ps1 <command>`:
 | As server code inside another container | `http://host.docker.internal:8080` |
 | In the Android emulator | `http://10.0.2.2:8080` |
 | On a phone on the same Wi-Fi | `http://<your PC's IPv4 address>:8080` after setting `BACKEND_BIND_ADDRESS=0.0.0.0` and `restart` (trusted networks only; see the full guide) |
+
+## Fill the Community feed
+
+A new database has no other users, so the feed of their outfits is empty. Add 8 mock users with 28 shared outfits, in this folder, while the containers run (same commands in every shell):
+
+```bash
+docker compose cp seed-community.sql postgres:/tmp/seed-community.sql
+docker compose exec postgres psql --username capsuleai --dbname capsuleai --set ON_ERROR_STOP=1 --file /tmp/seed-community.sql
+```
+
+It adds rows only and can be run again. The backend must already be a version with the Community feed (`update` first); otherwise the script fails and changes nothing. The mock users cannot sign in. The top of the script lists the statements that remove everything again.
 
 ## Keep your data safe
 

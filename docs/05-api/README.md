@@ -1,12 +1,12 @@
 # CapsuleAI Backend API Documentation
 
-This directory holds the maintained HTTP contract and module-by-module integration guides for the CapsuleAI Spring Boot backend (`/api/v1/**`, OpenAPI **`0.18.0`** — **60 paths**, **121 schemas**).
+This directory holds the maintained HTTP contract and module-by-module integration guides for the CapsuleAI Spring Boot backend (`/api/v1/**`, OpenAPI **`0.19.0`** — **62 paths**, **122 schemas**).
 
 ## Documentation Index
 
 | Document | Scope |
 | :--- | :--- |
-| [openapi.yaml](./openapi.yaml) | Authoritative OpenAPI 3.1.0 specification (60 paths, 121 schemas), enforced by `IdentityOpenApiContractIT`. |
+| [openapi.yaml](./openapi.yaml) | Authoritative OpenAPI 3.1.0 specification (62 paths, 122 schemas), enforced by `IdentityOpenApiContractIT`. |
 | [identity-and-personal-context.md](./identity-and-personal-context.md) | `GET /api/v1/auth/me`, app preferences (`GET`/`PATCH`), and offline global + Vietnamese city search. |
 | [wardrobe-enhancements-catalog-ai-bulk.md](./wardrobe-enhancements-catalog-ai-bulk.md) | Enriched wardrobe browse/filters/sort, photo replacement, internal garment catalog, AI photo drafts, and bulk import queue/review/batch acceptance. |
 | [outfit-advice-wear-profile-chat.md](./outfit-advice-wear-profile-chat.md) | Home feed, outfits CRUD/shuffle/feedback/save/try-on, wear events & snapshots, profile summary, wear-today shortcut, and stylist chat. |
@@ -21,7 +21,7 @@ This directory holds the maintained HTTP contract and module-by-module integrati
   - Every other `/api/v1/**` endpoint is protected by default (`Authorization: Bearer <accessToken>`).
   - Access tokens are HS256 JWTs (max 15-minute TTL) backed by a PostgreSQL session (max 30-day lifetime).
   - Refresh tokens are opaque, single-use, and rotated via `POST /api/v1/auth/refresh`. Reusing a consumed refresh token revokes the entire session.
-  - All data access is strictly scoped to the authenticated account (`404` or empty result across accounts).
+  - All data access is strictly scoped to the authenticated account (`404` or empty result across accounts). The one exception is an outfit its owner has shared, which other accounts can read as a snapshot.
 - **Idempotency (`Idempotency-Key`)**:
   - Required as a UUID header on `POST /api/v1/wardrobe/garments`, `POST /api/v1/wardrobe/photo-uploads`, and `POST /api/v1/wardrobe/bulk-imports`.
   - Repeating the same key with the same payload returns the original accepted resource; reusing a key with different values returns `422 IDEMPOTENCY_KEY_REUSED`.
@@ -53,6 +53,7 @@ This directory holds the maintained HTTP contract and module-by-module integrati
 | **Bulk Batch Commit** | `POST /api/closet/bulk` | `POST /api/v1/wardrobe/bulk-imports/{batchId}/acceptance` | Atomic multi-item acceptance with rollback on any conflict. |
 | **Home Feed** | `GET /api/home` | `GET /api/v1/home` | Weather summary (gated on `weatherAwareSuggestions && weatherStatus == "CURRENT"`), suggested outfits, `isClosetEmpty`. |
 | **Outfits** | `POST /api/outfits`, `GET /api/outfits/:id`, `GET /api/items/:id/outfits` | `GET`/`POST /api/v1/outfits`, `GET`/`DELETE /api/v1/outfits/{outfitId}`, `GET /api/v1/outfits/by-garment/{garmentId}` | Deterministic outfit IDs/keys; `wearToday: true` logs a wear event in the same tx. |
+| **Community Feed** | Home feed of other users' outfits | `GET /api/v1/community/outfits`, `POST`/`DELETE /api/v1/outfits/{outfitId}/share` | Cursor-paged; outfits are private until shared; `postType` is `COMMUNITY`. |
 | **Outfit Actions** | Shuffle, like/dislike, save, try-on | `POST /api/v1/outfits/{outfitId}/shuffle`, `POST`/`DELETE .../feedback`, `POST`/`DELETE .../save`, `POST .../try-on` | `DELETE` handlers return `204` with empty body; `try-on` accepts optional `modelPreset`. |
 | **Wear Events** | Wear logging & history | `GET`/`POST /api/v1/wear-events`, `PATCH`/`DELETE /api/v1/wear-events/{wearEventId}` | Immutable garment snapshots survive garment removal; computes counts & day streak. |
 | **Profile & Wear Today** | `GET /api/profile`, `POST /api/profile/wear-today` | `GET /api/v1/profile`, `POST /api/v1/profile/wear-today` | Aggregates identity, location, garment count, wear totals, streak, styles, and history. |

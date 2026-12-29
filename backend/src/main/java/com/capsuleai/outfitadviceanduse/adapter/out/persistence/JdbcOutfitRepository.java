@@ -8,6 +8,7 @@ import com.capsuleai.outfitadviceanduse.domain.SavedOutfitGarment;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -18,7 +19,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** PostgreSQL implementation of {@link OutfitRepository} (V18, schema outfit_advice_and_use). */
+/** PostgreSQL implementation of {@link OutfitRepository} (V18 and V20, schema outfit_advice_and_use). */
 public final class JdbcOutfitRepository implements OutfitRepository {
 
     private static final String INSERT_OUTFIT = """
@@ -31,17 +32,17 @@ public final class JdbcOutfitRepository implements OutfitRepository {
     private static final String INSERT_OUTFIT_GARMENT = """
             INSERT INTO outfit_advice_and_use.outfit_advice_and_use_outfit_garment (
                 outfit_id, garment_id, slot_role, display_order,
-                snapshot_name, snapshot_category, snapshot_color, snapshot_brand)
+                snapshot_name, snapshot_category, snapshot_subtype, snapshot_color, snapshot_brand)
             VALUES (
                 :outfitId, :garmentId, :slotRole, :displayOrder,
-                :snapshotName, :snapshotCategory, :snapshotColor, :snapshotBrand)
+                :snapshotName, :snapshotCategory, :snapshotSubtype, :snapshotColor, :snapshotBrand)
             """;
 
     private static final String SELECT_BY_ID = """
             SELECT o.id, o.owner_account_id, o.title, o.context_label, o.summary, o.origin, o.match_score,
-                   o.created_at, o.updated_at,
+                   o.created_at, o.updated_at, o.shared_at,
                    g.garment_id, g.slot_role, g.display_order,
-                   g.snapshot_name, g.snapshot_category, g.snapshot_color, g.snapshot_brand
+                   g.snapshot_name, g.snapshot_category, g.snapshot_subtype, g.snapshot_color, g.snapshot_brand
             FROM outfit_advice_and_use.outfit_advice_and_use_outfit o
             LEFT JOIN outfit_advice_and_use.outfit_advice_and_use_outfit_garment g ON g.outfit_id = o.id
             WHERE o.owner_account_id = :ownerAccountId AND o.id = :outfitId
@@ -50,9 +51,9 @@ public final class JdbcOutfitRepository implements OutfitRepository {
 
     private static final String SELECT_ALL_BY_OWNER = """
             SELECT o.id, o.owner_account_id, o.title, o.context_label, o.summary, o.origin, o.match_score,
-                   o.created_at, o.updated_at,
+                   o.created_at, o.updated_at, o.shared_at,
                    g.garment_id, g.slot_role, g.display_order,
-                   g.snapshot_name, g.snapshot_category, g.snapshot_color, g.snapshot_brand
+                   g.snapshot_name, g.snapshot_category, g.snapshot_subtype, g.snapshot_color, g.snapshot_brand
             FROM outfit_advice_and_use.outfit_advice_and_use_outfit o
             LEFT JOIN outfit_advice_and_use.outfit_advice_and_use_outfit_garment g ON g.outfit_id = o.id
             WHERE o.owner_account_id = :ownerAccountId
@@ -61,9 +62,9 @@ public final class JdbcOutfitRepository implements OutfitRepository {
 
     private static final String SELECT_BY_GARMENT = """
             SELECT o.id, o.owner_account_id, o.title, o.context_label, o.summary, o.origin, o.match_score,
-                   o.created_at, o.updated_at,
+                   o.created_at, o.updated_at, o.shared_at,
                    g.garment_id, g.slot_role, g.display_order,
-                   g.snapshot_name, g.snapshot_category, g.snapshot_color, g.snapshot_brand
+                   g.snapshot_name, g.snapshot_category, g.snapshot_subtype, g.snapshot_color, g.snapshot_brand
             FROM outfit_advice_and_use.outfit_advice_and_use_outfit o
             LEFT JOIN outfit_advice_and_use.outfit_advice_and_use_outfit_garment g ON g.outfit_id = o.id
             WHERE o.owner_account_id = :ownerAccountId
@@ -72,6 +73,18 @@ public final class JdbcOutfitRepository implements OutfitRepository {
                   WHERE filter_g.outfit_id = o.id AND filter_g.garment_id = :garmentId
               )
             ORDER BY o.created_at DESC, o.id DESC, g.display_order ASC
+            """;
+
+    private static final String SHARE = """
+            UPDATE outfit_advice_and_use.outfit_advice_and_use_outfit
+            SET shared_at = COALESCE(shared_at, :sharedAt)
+            WHERE owner_account_id = :ownerAccountId AND id = :outfitId AND origin = 'USER_CREATED'
+            """;
+
+    private static final String UNSHARE = """
+            UPDATE outfit_advice_and_use.outfit_advice_and_use_outfit
+            SET shared_at = NULL
+            WHERE owner_account_id = :ownerAccountId AND id = :outfitId AND origin = 'USER_CREATED'
             """;
 
     private static final String DELETE_BY_ID = """
@@ -107,6 +120,7 @@ public final class JdbcOutfitRepository implements OutfitRepository {
                     .param("displayOrder", g.displayOrder())
                     .param("snapshotName", g.snapshotName())
                     .param("snapshotCategory", g.snapshotCategory())
+                    .param("snapshotSubtype", g.snapshotSubtype(), Types.VARCHAR)
                     .param("snapshotColor", g.snapshotColor())
                     .param("snapshotBrand", g.snapshotBrand(), Types.VARCHAR)
                     .update();
@@ -138,6 +152,23 @@ public final class JdbcOutfitRepository implements OutfitRepository {
     }
 
     @Override
+    public boolean share(UUID ownerAccountId, UUID outfitId, Instant sharedAt) {
+        return jdbc.sql(SHARE)
+                .param("sharedAt", sharedAt.atOffset(ZoneOffset.UTC))
+                .param("ownerAccountId", ownerAccountId)
+                .param("outfitId", outfitId)
+                .update() > 0;
+    }
+
+    @Override
+    public boolean unshare(UUID ownerAccountId, UUID outfitId) {
+        return jdbc.sql(UNSHARE)
+                .param("ownerAccountId", ownerAccountId)
+                .param("outfitId", outfitId)
+                .update() > 0;
+    }
+
+    @Override
     public boolean deleteById(UUID ownerAccountId, UUID outfitId) {
         return jdbc.sql(DELETE_BY_ID)
                 .param("ownerAccountId", ownerAccountId)
@@ -151,6 +182,7 @@ public final class JdbcOutfitRepository implements OutfitRepository {
             UUID id = rs.getObject("id", UUID.class);
             SavedOutfitBuilder builder = builders.computeIfAbsent(id, ignored -> {
                 try {
+                    OffsetDateTime sharedAt = rs.getObject("shared_at", OffsetDateTime.class);
                     return new SavedOutfitBuilder(
                             id,
                             rs.getObject("owner_account_id", UUID.class),
@@ -160,7 +192,8 @@ public final class JdbcOutfitRepository implements OutfitRepository {
                             OutfitOrigin.valueOf(rs.getString("origin")),
                             rs.getInt("match_score"),
                             rs.getObject("created_at", OffsetDateTime.class).toInstant(),
-                            rs.getObject("updated_at", OffsetDateTime.class).toInstant());
+                            rs.getObject("updated_at", OffsetDateTime.class).toInstant(),
+                            sharedAt == null ? null : sharedAt.toInstant());
                 } catch (SQLException e) {
                     throw new IllegalStateException("Failed reading outfit row", e);
                 }
@@ -173,6 +206,7 @@ public final class JdbcOutfitRepository implements OutfitRepository {
                         rs.getShort("display_order"),
                         rs.getString("snapshot_name"),
                         rs.getString("snapshot_category"),
+                        rs.getString("snapshot_subtype"),
                         rs.getString("snapshot_color"),
                         rs.getString("snapshot_brand")));
             }
@@ -188,13 +222,14 @@ public final class JdbcOutfitRepository implements OutfitRepository {
         final String summary;
         final OutfitOrigin origin;
         final int matchScore;
-        final java.time.Instant createdAt;
-        final java.time.Instant updatedAt;
+        final Instant createdAt;
+        final Instant updatedAt;
+        final Instant sharedAt;
         final List<SavedOutfitGarment> garments = new ArrayList<>();
 
         SavedOutfitBuilder(UUID id, UUID ownerAccountId, String title, String contextLabel, String summary,
-                           OutfitOrigin origin, int matchScore, java.time.Instant createdAt,
-                           java.time.Instant updatedAt) {
+                           OutfitOrigin origin, int matchScore, Instant createdAt,
+                           Instant updatedAt, Instant sharedAt) {
             this.id = id;
             this.ownerAccountId = ownerAccountId;
             this.title = title;
@@ -204,11 +239,12 @@ public final class JdbcOutfitRepository implements OutfitRepository {
             this.matchScore = matchScore;
             this.createdAt = createdAt;
             this.updatedAt = updatedAt;
+            this.sharedAt = sharedAt;
         }
 
         SavedOutfit build() {
             return new SavedOutfit(id, ownerAccountId, title, contextLabel, summary, origin, matchScore,
-                    garments, createdAt, updatedAt);
+                    garments, createdAt, updatedAt, sharedAt);
         }
     }
 }

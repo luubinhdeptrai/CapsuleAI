@@ -8,6 +8,7 @@ public record OutfitPieceView(
         String name,
         String role,
         String category,
+        String subtype,
         String color,
         String brand,
         boolean hasPhoto) {

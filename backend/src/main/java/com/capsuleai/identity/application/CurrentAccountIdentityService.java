@@ -6,11 +6,14 @@ import com.capsuleai.identity.application.ports.AccountRepository;
 import com.capsuleai.identity.domain.Account;
 import com.capsuleai.identity.domain.DisplayName;
 import java.text.Normalizer;
+import java.util.Collection;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Serves the authenticated account's profile and implements the published
@@ -29,14 +32,25 @@ public final class CurrentAccountIdentityService implements CurrentAccountIdenti
 
     @Override
     public Optional<AccountIdentitySummary> findByAccountId(UUID accountId) {
-        return findProfileByAccountId(accountId)
-                .map(profile -> new AccountIdentitySummary(
-                        profile.accountId(), profile.email(), profile.displayName(), profile.handle()));
+        return findProfileByAccountId(accountId).map(CurrentAccountIdentityService::toSummary);
+    }
+
+    @Override
+    public Map<UUID, AccountIdentitySummary> findByAccountIds(Collection<UUID> accountIds) {
+        Objects.requireNonNull(accountIds, "accountIds");
+        return accounts.findAllByIds(accountIds).stream()
+                .map(account -> toSummary(toProfile(account)))
+                .collect(Collectors.toMap(AccountIdentitySummary::accountId, summary -> summary));
     }
 
     public Optional<AccountProfile> findProfileByAccountId(UUID accountId) {
         Objects.requireNonNull(accountId, "accountId");
         return accounts.findById(accountId).map(CurrentAccountIdentityService::toProfile);
+    }
+
+    private static AccountIdentitySummary toSummary(AccountProfile profile) {
+        return new AccountIdentitySummary(
+                profile.accountId(), profile.email(), profile.displayName(), profile.handle());
     }
 
     private static AccountProfile toProfile(Account account) {

@@ -18,6 +18,7 @@ public record OutfitResponse(
         String postType,
         String userFeedback,
         boolean isSaved,
+        boolean isShared,
         List<OutfitPieceResponse> pieces) {
 
     static OutfitResponse from(OutfitView view) {
@@ -35,6 +36,7 @@ public record OutfitResponse(
                 view.postType(),
                 view.userFeedback(),
                 view.isSaved(),
+                view.isShared(),
                 view.pieces().stream().map(OutfitPieceResponse::from).toList());
     }
 }

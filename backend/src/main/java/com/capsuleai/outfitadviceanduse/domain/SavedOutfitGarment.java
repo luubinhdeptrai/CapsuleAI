@@ -9,6 +9,7 @@ public record SavedOutfitGarment(
         int displayOrder,
         String snapshotName,
         String snapshotCategory,
+        String snapshotSubtype,
         String snapshotColor,
         String snapshotBrand) {
 

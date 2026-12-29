@@ -1,6 +1,6 @@
 # Outfit Advice, Wear Events, Profile & Stylist Chat API
 
-Reference documentation for all endpoints owned by `com.capsuleai.outfitadviceanduse` (schema `outfit_advice_and_use`, migration `V18__create_outfit_advice_and_use.sql`).
+Reference documentation for all endpoints owned by `com.capsuleai.outfitadviceanduse` (schema `outfit_advice_and_use`, migrations `V18__create_outfit_advice_and_use.sql` and `V20__add_outfit_sharing.sql`).
 
 > **Machine-readable contract:** [`./openapi.yaml`](./openapi.yaml) is the authoritative schema verified by `IdentityOpenApiContractIT`.
 
@@ -33,7 +33,7 @@ Reference documentation for all endpoints owned by `com.capsuleai.outfitadvicean
 | `400` | `VALIDATION_FAILED` | Missing required field (`REQUIRED`), bad UUID/date/param type (`INVALID_FORMAT`), or invalid enum/slot (`UNSUPPORTED_VALUE`). Includes `fieldErrors: [{ field, code }]`. |
 | `400` | `MALFORMED_REQUEST` | Missing or invalid JSON request body. |
 | `401` | `AUTHENTICATION_REQUIRED` | Missing, expired, invalid, or revoked Bearer access token (handled by Spring Security). |
-| `404` | `OUTFIT_NOT_FOUND` | Outfit ID does not exist or is not owned by the authenticated account. |
+| `404` | `OUTFIT_NOT_FOUND` | Outfit ID does not exist, or belongs to another account that has not shared it. |
 | `404` | `GARMENT_NOT_FOUND` | One or more `garmentIds` are missing, removed, or not owned by the authenticated account. |
 | `404` | `WEAR_EVENT_NOT_FOUND` | Wear event ID does not exist or is not owned by the authenticated account. |
 | `404` | `ACCOUNT_NOT_FOUND` | Account record missing during profile lookup. |
@@ -42,6 +42,7 @@ Reference documentation for all endpoints owned by `com.capsuleai.outfitadvicean
 > **Malformed UUID path parameter behavior:** Unlike `wardrobe` endpoints that return `404` on malformed UUID path variables, `outfitadviceanduse` returns `400 VALIDATION_FAILED` (`INVALID_FORMAT`) on:
 > - `GET /api/v1/outfits/by-garment/{garmentId}`
 > - `DELETE /api/v1/outfits/{outfitId}`
+> - `POST`/`DELETE /api/v1/outfits/{outfitId}/share`
 > - `PATCH /api/v1/wear-events/{wearEventId}`
 > - `DELETE /api/v1/wear-events/{wearEventId}`
 >
@@ -60,9 +61,10 @@ Reference documentation for all endpoints owned by `com.capsuleai.outfitadvicean
 | `name` | `string` | No | Live garment `displayName` if current; snapshot name if removed. |
 | `role` | `string` | No | Slot role: `TOP`, `DRESS`, `BOTTOM`, `OUTERWEAR`, `SHOES`, `BAG`, `HEADWEAR`. |
 | `category` | `string` | No | Wardrobe `GarmentCategory` code (`TOPS`, `PANTS`, `SKIRTS`, `DRESSES_JUMPSUITS`, `OUTERWEAR`, `SHOES`, `BAGS`, `HEADWEAR`). |
+| `subtype` | `string` | Yes | Wardrobe `GarmentSubtype` code if known. |
 | `color` | `string` | No | Wardrobe `GarmentColor` code. |
 | `brand` | `string` | Yes | Garment brand if set. |
-| `hasPhoto` | `boolean` | No | `true` when the live garment currently has an attached photo (`false` if removed). |
+| `hasPhoto` | `boolean` | No | `true` when the live garment currently has an attached photo (`false` if removed, and always `false` for `COMMUNITY`). |
 
 ### `OutfitResponse`
 
@@ -74,13 +76,14 @@ Reference documentation for all endpoints owned by `com.capsuleai.outfitadvicean
 | `matchScore` | `integer` | No | Deterministic compatibility score clamped to `15..99`. |
 | `summary` | `string` | No | Human-readable explanation of pieces, weather tuning, and completeness. |
 | `origin` | `string` | No | `USER_CREATED` or `GENERATED_SNAPSHOT`. |
-| `creatorName` | `string` | No | User's display name / handle for `USER_CREATED`; `"CapsuleAI"` for `GENERATED_SNAPSHOT`. |
-| `creatorLocation` | `string` | Yes | User's saved location label if configured. |
-| `likeCount` | `integer` | No | `1` if liked by the caller, otherwise `0`. |
+| `creatorName` | `string` | No | User's display name / handle for `USER_CREATED`; `"CapsuleAI"` for `GENERATED_SNAPSHOT`. For `COMMUNITY`: the creator's display name, or `"CapsuleAI member"` without one (never the email-derived handle). |
+| `creatorLocation` | `string` | Yes | User's saved location label if configured. Always `null` for `COMMUNITY`. |
+| `likeCount` | `integer` | No | `1` if liked by the caller, otherwise `0`. For `COMMUNITY`: likes of all users. |
 | `remixCount` | `integer` | No | Currently `0`. |
-| `postType` | `string` | No | `USER_OUTFIT` or `GENERATED`. |
+| `postType` | `string` | No | `USER_OUTFIT`, `GENERATED`, or `COMMUNITY` (shared by another user). |
 | `userFeedback` | `string` | Yes | `LIKE`, `DISLIKE`, or `null`. |
 | `isSaved` | `boolean` | No | `true` if bookmarked in `saved_look`. |
+| `isShared` | `boolean` | No | `true` while other users can see the outfit. |
 | `pieces` | `OutfitPieceResponse[]` | No | Ordered by slot display order (`TOP`/`DRESS` → `BOTTOM` → `OUTERWEAR` → `SHOES` → `BAG` → `HEADWEAR`). |
 
 ### `OutfitListResponse`
@@ -88,6 +91,13 @@ Reference documentation for all endpoints owned by `com.capsuleai.outfitadvicean
 | Field | Type | Nullable | Description |
 |-------|------|----------|-------------|
 | `outfits` | `OutfitResponse[]` | No | Matching outfits. |
+
+### `CommunityOutfitPageResponse`
+
+| Field | Type | Nullable | Description |
+|-------|------|----------|-------------|
+| `outfits` | `OutfitResponse[]` | No | One page of outfits shared by other users, all with `postType: "COMMUNITY"`. |
+| `nextCursor` | `string` | Yes | Opaque; send it as `cursor` for the next page. `null` on the last page. |
 
 ### `WearEventGarmentResponse`
 
@@ -174,6 +184,30 @@ Returns the personalized Home feed: weather styling summary plus up to 12 outfit
   "isClosetEmpty": true
 }
 ```
+
+### Community feed
+
+`/api/v1/home` and `/api/v1/outfits` only return the caller's own looks. Outfits made by **other users** come from the community feed, which also has content when the caller's closet is empty.
+
+#### `GET /api/v1/community/outfits`
+
+| Query | Default | Description |
+|-------|---------|-------------|
+| `limit` | `10` | Page size, clamped to `1..50`. |
+| `cursor` | — | `nextCursor` of the previous page. Anything else returns `400` (`cursor`, `INVALID_FORMAT`). |
+| `saved` | `false` | `true` returns only outfits the caller has saved. |
+
+- Most recently shared first; the caller's own outfits are left out.
+- An outfit is private until its owner shares it. It disappears for everyone else, including from saved lists, when the owner withdraws or deletes it.
+- Only the outfit's own snapshot, its title and context, and the creator's display name are returned. Garment photos, location and the creator's weather are not.
+- `GET /api/v1/outfits/{outfitId}`, `feedback`, `save` and `try-on` accept a shared outfit's ID. State is kept per post, never per garment set. `DISLIKE` returns `400` (`sentiment`, `UNSUPPORTED_VALUE`), and it cannot be logged as worn because the caller does not own its garments.
+- **Status codes:** `200`, `400`, `401`.
+
+#### `POST` / `DELETE /api/v1/outfits/{outfitId}/share`
+
+Shares or withdraws one of the caller's own user-created outfits. Both can be repeated safely; sharing again keeps the original position. **Status codes:** `204`, `400`, `401`, `404`.
+
+Demo content for local databases: `ops/teammate/seed-community.sql` (see `ops/teammate/README.md`).
 
 ---
 

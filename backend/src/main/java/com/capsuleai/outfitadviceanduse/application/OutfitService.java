@@ -132,6 +132,7 @@ public final class OutfitService {
                     i + 1,
                     g.displayName(),
                     g.category(),
+                    g.subtype(),
                     g.color(),
                     g.brand()));
         }
@@ -146,7 +147,8 @@ public final class OutfitService {
                 scored.matchScore(),
                 savedGarments,
                 now,
-                now);
+                now,
+                null);
 
         transactions.inTransaction(() -> {
             outfits.insert(outfit);
@@ -178,6 +180,20 @@ public final class OutfitService {
         }
     }
 
+    /** Shows one of the caller's own outfits to other users. Sharing it again keeps its place in the feed. */
+    public void shareOutfit(UUID accountId, UUID outfitId) {
+        if (!outfits.share(accountId, outfitId, clock.instant())) {
+            throw OutfitNotFoundException.outfitNotFound();
+        }
+    }
+
+    /** Withdraws an outfit from other users; it stays with its owner. */
+    public void unshareOutfit(UUID accountId, UUID outfitId) {
+        if (!outfits.unshare(accountId, outfitId)) {
+            throw OutfitNotFoundException.outfitNotFound();
+        }
+    }
+
     public OutfitView shuffleOutfit(UUID accountId, String outfitId, OutfitSlot slot) {
         OutfitAssemblySupport.AccountSnapshot snapshot = assembly.loadSnapshot(accountId);
         OutfitAssemblySupport.ResolvedOutfit resolved = assembly.resolveOutfit(snapshot, outfitId)
@@ -201,6 +217,9 @@ public final class OutfitService {
         OutfitAssemblySupport.AccountSnapshot snapshot = assembly.loadSnapshot(accountId);
         OutfitAssemblySupport.ResolvedOutfit resolved = assembly.resolveOutfit(snapshot, outfitId)
                 .orElseThrow(OutfitNotFoundException::outfitNotFound);
+        if (resolved.isCommunity() && sentiment == FeedbackSentiment.DISLIKE) {
+            throw OutfitValidationException.single("sentiment", "UNSUPPORTED_VALUE");
+        }
         return feedback.upsert(accountId, resolved.outfitKey(), sentiment, clock.instant());
     }
 
