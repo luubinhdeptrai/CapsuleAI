@@ -46,6 +46,12 @@ public interface PhotoUploadRepository {
     /** READY → ATTACHED to the new garment. Call inside the creating transaction. @return false if not READY */
     boolean attach(UUID photoUploadId, UUID garmentId, Instant attachedAt);
 
+    /**
+     * ATTACHED → DISCARDED when replacing a garment's photo, releasing {@code garment_id} immediately so the
+     * replacement can attach while queuing the old object for cleanup.
+     */
+    boolean detachAndDiscard(UUID photoUploadId, UUID garmentId, Instant discardedAt);
+
     /** Discards up to {@code limit} pending photos whose expiry has passed. @return how many */
     int expireDue(Instant now, Duration inFlightFence, int limit);
 

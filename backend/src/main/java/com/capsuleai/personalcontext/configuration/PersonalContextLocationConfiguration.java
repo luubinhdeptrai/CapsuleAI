@@ -2,11 +2,17 @@ package com.capsuleai.personalcontext.configuration;
 
 import com.capsuleai.personalcontext.adapter.out.persistence.JdbcLocationRepository;
 import com.capsuleai.personalcontext.adapter.out.weather.OpenMeteoWeatherProvider;
+import com.capsuleai.personalcontext.api.CurrentPersonalContextSnapshot;
+import com.capsuleai.personalcontext.application.CurrentPersonalContextSnapshotService;
 import com.capsuleai.personalcontext.application.EnvironmentalContextService;
 import com.capsuleai.personalcontext.application.ReviseLocationService;
+import com.capsuleai.personalcontext.application.SearchLocationsService;
 import com.capsuleai.personalcontext.application.ViewLocationContextService;
+import com.capsuleai.personalcontext.application.ports.AppPreferencesRepository;
 import com.capsuleai.personalcontext.application.ports.LocationRepository;
+import com.capsuleai.personalcontext.application.ports.OptionalContextRepository;
 import com.capsuleai.personalcontext.application.ports.PersonalContextTransactions;
+import com.capsuleai.personalcontext.application.ports.PreferenceProfileRepository;
 import com.capsuleai.personalcontext.application.ports.WeatherAcquisition;
 import com.capsuleai.personalcontext.application.ports.WeatherProvider;
 import com.capsuleai.personalcontext.domain.EnvironmentUnavailableReason;
@@ -60,5 +66,27 @@ public class PersonalContextLocationConfiguration {
                                                 PersonalContextTransactions personalContextTransactions, Clock clock) {
         return new ReviseLocationService(locationRepository, environmentalContextService, personalContextTransactions,
                 clock);
+    }
+
+    @Bean
+    SearchLocationsService searchLocationsService() {
+        return new SearchLocationsService();
+    }
+
+    @Bean
+    CurrentPersonalContextSnapshot currentPersonalContextSnapshot(
+            PreferenceProfileRepository preferences,
+            OptionalContextRepository optionalContext,
+            LocationRepository locationRepository,
+            EnvironmentalContextService environmentalContextService,
+            AppPreferencesRepository appPreferences,
+            PersonalContextWeatherProperties weatherProperties) {
+        return new CurrentPersonalContextSnapshotService(
+                preferences,
+                optionalContext,
+                locationRepository,
+                environmentalContextService,
+                appPreferences,
+                weatherProperties.attribution());
     }
 }

@@ -129,13 +129,16 @@ class GarmentSchemaIT extends WardrobeIntegrationTestSupport {
     void wardrobeTablesLiveOnlyInTheWardrobeSchema() {
         assertThat(jdbc.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'wardrobe' ORDER BY tablename")
                 .query(String.class).list())
-                .containsExactly("wardrobe_bulk_import_batch", // V15, US-BULK-001
+                .containsExactly("wardrobe_ai_photo_draft", // V17, AI photo drafts
+                        "wardrobe_bulk_import_batch", // V15, US-BULK-001
                         "wardrobe_bulk_import_item", // V15, US-BULK-001
+                        "wardrobe_catalog_item", // V17, internal garment catalog
                         "wardrobe_garment", "wardrobe_garment_material",
                         "wardrobe_garment_removal_cleanup", // V12, US-GAR-005
                         "wardrobe_garment_style",
                         "wardrobe_photo_upload"); // V10, US-GAR-003
-        assertThat(jdbc.sql("SELECT count(*) FROM pg_tables WHERE tablename LIKE 'wardrobe\\_%' AND schemaname <> 'wardrobe'")
+        assertThat(jdbc.sql("SELECT count(*) FROM pg_tables WHERE tablename LIKE 'wardrobe\\_%'"
+                        + " AND tablename NOT LIKE 'wardrobe\\_intelligence\\_%' AND schemaname <> 'wardrobe'")
                 .query(Long.class).single()).isZero();
     }
 

@@ -1,10 +1,12 @@
 package com.capsuleai.wardrobe.adapter.in.web;
 
+import com.capsuleai.wardrobe.application.AiPhotoDraftNotFoundException;
 import com.capsuleai.wardrobe.application.BulkImportClosedException;
 import com.capsuleai.wardrobe.application.BulkImportItemConflictException;
 import com.capsuleai.wardrobe.application.BulkImportItemNotReadyException;
 import com.capsuleai.wardrobe.application.BulkImportLimitReachedException;
 import com.capsuleai.wardrobe.application.BulkImportNotFoundException;
+import com.capsuleai.wardrobe.application.CatalogItemNotFoundException;
 import com.capsuleai.wardrobe.application.GarmentAlreadyHasPhotoException;
 import com.capsuleai.wardrobe.application.GarmentFieldViolation;
 import com.capsuleai.wardrobe.application.GarmentNoLongerCurrentException;
@@ -89,6 +91,18 @@ public class WardrobeApiExceptionHandler {
     public ResponseEntity<ProblemDetail> handleGarmentNotFound(GarmentNotFoundException exception) {
         return respond(problem(HttpStatus.NOT_FOUND, "GARMENT_NOT_FOUND",
                 "This garment is not in your wardrobe. Return to your wardrobe to choose another one."));
+    }
+
+    @ExceptionHandler(CatalogItemNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleCatalogItemNotFound(CatalogItemNotFoundException exception) {
+        return respond(problem(HttpStatus.NOT_FOUND, "CATALOG_ITEM_NOT_FOUND",
+                "This catalog item could not be found."));
+    }
+
+    @ExceptionHandler(AiPhotoDraftNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleAiPhotoDraftNotFound(AiPhotoDraftNotFoundException exception) {
+        return respond(problem(HttpStatus.NOT_FOUND, "AI_DRAFT_NOT_FOUND",
+                "This AI photo draft could not be found."));
     }
 
     /** US-WAR-002 AC-09: the owner's garment is no longer current; it is not reported as deleted data loss. */

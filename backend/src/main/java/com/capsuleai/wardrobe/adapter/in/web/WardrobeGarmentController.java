@@ -3,11 +3,13 @@ package com.capsuleai.wardrobe.adapter.in.web;
 import com.capsuleai.identity.api.AuthenticatedAccount;
 import com.capsuleai.wardrobe.application.AddGarmentService;
 import com.capsuleai.wardrobe.application.AttachGarmentPhotoService;
+import com.capsuleai.wardrobe.application.ExtendedWardrobeSearchService;
 import com.capsuleai.wardrobe.application.GarmentCreation;
 import com.capsuleai.wardrobe.application.GarmentPhotoContentService;
 import com.capsuleai.wardrobe.application.GarmentRevision;
 import com.capsuleai.wardrobe.application.InspectGarmentService;
 import com.capsuleai.wardrobe.application.RemoveGarmentService;
+import com.capsuleai.wardrobe.application.ReplaceGarmentPhotoService;
 import com.capsuleai.wardrobe.application.ReviseGarmentService;
 import com.capsuleai.wardrobe.application.SearchWardrobeService;
 import java.util.List;
@@ -40,26 +42,32 @@ public class WardrobeGarmentController {
 
     private final AddGarmentService addGarmentService;
     private final SearchWardrobeService searchWardrobeService;
+    private final ExtendedWardrobeSearchService extendedWardrobeSearchService;
     private final InspectGarmentService inspectGarmentService;
     private final ReviseGarmentService reviseGarmentService;
     private final GarmentPhotoContentService garmentPhotoContentService;
     private final RemoveGarmentService removeGarmentService;
     private final AttachGarmentPhotoService attachGarmentPhotoService;
+    private final ReplaceGarmentPhotoService replaceGarmentPhotoService;
 
     public WardrobeGarmentController(AddGarmentService addGarmentService,
                                      SearchWardrobeService searchWardrobeService,
+                                     ExtendedWardrobeSearchService extendedWardrobeSearchService,
                                      InspectGarmentService inspectGarmentService,
                                      ReviseGarmentService reviseGarmentService,
                                      GarmentPhotoContentService garmentPhotoContentService,
                                      RemoveGarmentService removeGarmentService,
-                                     AttachGarmentPhotoService attachGarmentPhotoService) {
+                                     AttachGarmentPhotoService attachGarmentPhotoService,
+                                     ReplaceGarmentPhotoService replaceGarmentPhotoService) {
         this.addGarmentService = addGarmentService;
         this.searchWardrobeService = searchWardrobeService;
+        this.extendedWardrobeSearchService = extendedWardrobeSearchService;
         this.inspectGarmentService = inspectGarmentService;
         this.reviseGarmentService = reviseGarmentService;
         this.garmentPhotoContentService = garmentPhotoContentService;
         this.removeGarmentService = removeGarmentService;
         this.attachGarmentPhotoService = attachGarmentPhotoService;
+        this.replaceGarmentPhotoService = replaceGarmentPhotoService;
     }
 
     /**
@@ -90,10 +98,40 @@ public class WardrobeGarmentController {
                                            List<String> categories,
                                            @RequestParam(name = WardrobeSearchRequest.COLOR, required = false)
                                            List<String> colors,
+                                           @RequestParam(name = "subtype", required = false)
+                                           List<String> subtypes,
+                                           @RequestParam(name = "material", required = false)
+                                           List<String> materials,
+                                           @RequestParam(name = "pattern", required = false)
+                                           List<String> patterns,
+                                           @RequestParam(name = "style", required = false)
+                                           List<String> styles,
+                                           @RequestParam(name = "fit", required = false)
+                                           List<String> fits,
+                                           @RequestParam(name = "neckline", required = false)
+                                           List<String> necklines,
+                                           @RequestParam(name = "sleeveLength", required = false)
+                                           List<String> sleeveLengths,
+                                           @RequestParam(name = "length", required = false)
+                                           List<String> lengths,
+                                           @RequestParam(name = "silhouette", required = false)
+                                           List<String> silhouettes,
+                                           @RequestParam(name = "sort", required = false)
+                                           String sort,
                                            @RequestParam(name = WardrobePageRequest.LIMIT, required = false)
                                            String limit,
                                            @RequestParam(name = WardrobePageRequest.CURSOR, required = false)
                                            String cursor) {
+        if (WardrobeExtendedSearchRequest.hasExtendedParams(subtypes, materials, patterns, styles, fits,
+                necklines, sleeveLengths, lengths, silhouettes, sort, cursor)) {
+            WardrobeExtendedSearchRequest extended = WardrobeExtendedSearchRequest.parse(query, categories, colors,
+                    subtypes, materials, patterns, styles, fits, necklines, sleeveLengths, lengths, silhouettes,
+                    sort, limit, cursor);
+            return WardrobeResponse.fromExtended(
+                    extendedWardrobeSearchService.search(owner.accountId(), extended.criteria(),
+                            extended.pageSize(), extended.offset()),
+                    extended.criteria());
+        }
         WardrobeSearchRequest request = WardrobeSearchRequest.parse(query, categories, colors, limit, cursor);
         return WardrobeResponse.from(searchWardrobeService.search(owner.accountId(), request.criteria(),
                 request.pageSize(), request.after()), request.criteria());
@@ -145,6 +183,18 @@ public class WardrobeGarmentController {
                                               @RequestBody GarmentPhotoAttachmentRequest request) {
         return GarmentResponse.from(
                 attachGarmentPhotoService.attach(request.toCommand(owner.accountId(), garmentId)).garment());
+    }
+
+    /**
+     * Replaces an existing garment's photo (or attaches one if none exists) under the reviewed revision,
+     * advancing the revision and marking the previous photo upload for cleanup.
+     */
+    @PostMapping("/{garmentId}/photo-replacement")
+    public GarmentResponse replaceGarmentPhoto(@AuthenticationPrincipal AuthenticatedAccount owner,
+                                               @PathVariable String garmentId,
+                                               @RequestBody GarmentPhotoReplacementRequest request) {
+        return GarmentResponse.from(
+                replaceGarmentPhotoService.replace(request.toCommand(owner.accountId(), garmentId)).garment());
     }
 
     /**

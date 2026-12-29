@@ -1,18 +1,22 @@
 package com.capsuleai.identity.adapter.in.web;
 
 import com.capsuleai.identity.api.AuthenticatedAccount;
+import com.capsuleai.identity.application.AccountProfile;
+import com.capsuleai.identity.application.AuthenticationRequiredException;
 import com.capsuleai.identity.application.CheckPasswordResetService;
 import com.capsuleai.identity.application.CompletePasswordResetService;
+import com.capsuleai.identity.application.CurrentAccountIdentityService;
 import com.capsuleai.identity.application.LogInService;
 import com.capsuleai.identity.application.LogOutService;
 import com.capsuleai.identity.application.RefreshSessionService;
 import com.capsuleai.identity.application.RegisterAccountService;
 import com.capsuleai.identity.application.RegisteredAccount;
 import com.capsuleai.identity.application.RequestPasswordResetService;
-import org.springframework.http.HttpStatus;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -35,6 +39,7 @@ public class AuthController {
     private final RequestPasswordResetService requestPasswordResetService;
     private final CheckPasswordResetService checkPasswordResetService;
     private final CompletePasswordResetService completePasswordResetService;
+    private final CurrentAccountIdentityService currentAccountIdentityService;
 
     public AuthController(RegisterAccountService registerAccountService,
                           LogInService logInService,
@@ -42,7 +47,8 @@ public class AuthController {
                           RefreshSessionService refreshSessionService,
                           RequestPasswordResetService requestPasswordResetService,
                           CheckPasswordResetService checkPasswordResetService,
-                          CompletePasswordResetService completePasswordResetService) {
+                          CompletePasswordResetService completePasswordResetService,
+                          CurrentAccountIdentityService currentAccountIdentityService) {
         this.registerAccountService = registerAccountService;
         this.logInService = logInService;
         this.logOutService = logOutService;
@@ -50,6 +56,15 @@ public class AuthController {
         this.requestPasswordResetService = requestPasswordResetService;
         this.checkPasswordResetService = checkPasswordResetService;
         this.completePasswordResetService = completePasswordResetService;
+        this.currentAccountIdentityService = currentAccountIdentityService;
+    }
+
+    /** Returns the authenticated account's basic profile. Requires a usable access token. */
+    @GetMapping("/me")
+    public AccountProfileResponse me(@AuthenticationPrincipal AuthenticatedAccount current) {
+        AccountProfile profile = currentAccountIdentityService.findProfileByAccountId(current.accountId())
+                .orElseThrow(AuthenticationRequiredException::new);
+        return AccountProfileResponse.from(profile);
     }
 
     /** US-AUTH-001 — public; creates an account without issuing tokens. */

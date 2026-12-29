@@ -1,5 +1,7 @@
 package com.capsuleai.personalcontext.adapter.in.web;
 
+import com.capsuleai.personalcontext.application.AppPreferencesRevisionConflictException;
+import com.capsuleai.personalcontext.application.AppPreferencesValidationException;
 import com.capsuleai.personalcontext.application.LocationRevisionConflictException;
 import com.capsuleai.personalcontext.application.LocationValidationException;
 import com.capsuleai.personalcontext.application.OptionalContextRevisionConflictException;
@@ -79,6 +81,22 @@ public class PersonalContextApiExceptionHandler {
         return respond(problem(HttpStatus.CONFLICT, "REVISION_CONFLICT",
                 "Your location changed after you opened it, so this change was not applied. Reload it, review it "
                         + "and submit again."));
+    }
+
+    @ExceptionHandler(AppPreferencesValidationException.class)
+    public ResponseEntity<ProblemDetail> handleAppPreferencesValidation(AppPreferencesValidationException exception) {
+        ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED",
+                "Some app preferences are missing or invalid. Correct them and submit again; nothing was saved.");
+        problem.setProperty("fieldErrors", fieldErrors(exception.violations()));
+        return respond(problem);
+    }
+
+    @ExceptionHandler(AppPreferencesRevisionConflictException.class)
+    public ResponseEntity<ProblemDetail> handleAppPreferencesConflict(
+            AppPreferencesRevisionConflictException exception) {
+        return respond(problem(HttpStatus.CONFLICT, "REVISION_CONFLICT",
+                "Your app preferences changed after you opened them, so this change was not applied. Reload them, "
+                        + "review them and submit again."));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

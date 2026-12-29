@@ -1,17 +1,25 @@
 package com.capsuleai.wardrobe.configuration;
 
 
+import com.capsuleai.wardrobe.adapter.out.persistence.JdbcCatalogItemRepository;
+import com.capsuleai.wardrobe.adapter.out.persistence.JdbcExtendedWardrobeSearchRepository;
 import com.capsuleai.wardrobe.adapter.out.persistence.JdbcGarmentRepository;
 import com.capsuleai.wardrobe.adapter.out.persistence.JdbcPhotoUploadRepository;
 import com.capsuleai.wardrobe.adapter.out.persistence.JdbcWardrobeSearchRepository;
 import com.capsuleai.wardrobe.adapter.out.persistence.SpringWardrobeTransactions;
 import com.capsuleai.wardrobe.api.CurrentWardrobeModelInputs;
+import com.capsuleai.wardrobe.api.CurrentWardrobeSnapshot;
 import com.capsuleai.wardrobe.application.AddGarmentService;
 import com.capsuleai.wardrobe.application.BrowseWardrobeService;
+import com.capsuleai.wardrobe.application.CatalogService;
 import com.capsuleai.wardrobe.application.CurrentWardrobeModelInputsService;
+import com.capsuleai.wardrobe.application.CurrentWardrobeSnapshotService;
+import com.capsuleai.wardrobe.application.ExtendedWardrobeSearchService;
 import com.capsuleai.wardrobe.application.InspectGarmentService;
 import com.capsuleai.wardrobe.application.ReviseGarmentService;
 import com.capsuleai.wardrobe.application.SearchWardrobeService;
+import com.capsuleai.wardrobe.application.ports.CatalogItemRepository;
+import com.capsuleai.wardrobe.application.ports.ExtendedWardrobeSearchRepository;
 import com.capsuleai.wardrobe.application.ports.GarmentRepository;
 import com.capsuleai.wardrobe.application.ports.PhotoUploadRepository;
 import com.capsuleai.wardrobe.application.ports.WardrobeSearchRepository;
@@ -83,5 +91,35 @@ public class WardrobeConfiguration {
                                                 WardrobeSearchRepository wardrobeSearchRepository,
                                                 WardrobeTransactions wardrobeTransactions) {
         return new SearchWardrobeService(garmentRepository, wardrobeSearchRepository, wardrobeTransactions);
+    }
+
+    /** Published read-only snapshot query for downstream modules. */
+    @Bean
+    CurrentWardrobeSnapshot currentWardrobeSnapshot(GarmentRepository garments) {
+        return new CurrentWardrobeSnapshotService(garments);
+    }
+
+    @Bean
+    ExtendedWardrobeSearchRepository extendedWardrobeSearchRepository(JdbcClient jdbcClient) {
+        return new JdbcExtendedWardrobeSearchRepository(jdbcClient);
+    }
+
+    @Bean
+    ExtendedWardrobeSearchService extendedWardrobeSearchService(
+            ExtendedWardrobeSearchRepository extendedWardrobeSearchRepository,
+            WardrobeSearchRepository wardrobeSearchRepository,
+            WardrobeTransactions wardrobeTransactions) {
+        return new ExtendedWardrobeSearchService(extendedWardrobeSearchRepository, wardrobeSearchRepository,
+                wardrobeTransactions);
+    }
+
+    @Bean
+    CatalogItemRepository catalogItemRepository(JdbcClient jdbcClient) {
+        return new JdbcCatalogItemRepository(jdbcClient);
+    }
+
+    @Bean
+    CatalogService catalogService(CatalogItemRepository catalogItemRepository) {
+        return new CatalogService(catalogItemRepository);
     }
 }

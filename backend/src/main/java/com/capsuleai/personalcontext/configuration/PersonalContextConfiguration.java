@@ -1,14 +1,18 @@
 package com.capsuleai.personalcontext.configuration;
 
+import com.capsuleai.personalcontext.adapter.out.persistence.JdbcAppPreferencesRepository;
 import com.capsuleai.personalcontext.adapter.out.persistence.JdbcOptionalContextRepository;
 import com.capsuleai.personalcontext.adapter.out.persistence.JdbcPreferenceProfileRepository;
 import com.capsuleai.personalcontext.adapter.out.persistence.SpringPersonalContextTransactions;
 import com.capsuleai.personalcontext.api.CurrentPersonalContext;
 import com.capsuleai.personalcontext.application.CurrentPersonalContextService;
+import com.capsuleai.personalcontext.application.ReviseAppPreferencesService;
 import com.capsuleai.personalcontext.application.ReviseOptionalContextService;
 import com.capsuleai.personalcontext.application.RevisePreferencesService;
+import com.capsuleai.personalcontext.application.ViewAppPreferencesService;
 import com.capsuleai.personalcontext.application.ViewOptionalContextService;
 import com.capsuleai.personalcontext.application.ViewPreferencesService;
+import com.capsuleai.personalcontext.application.ports.AppPreferencesRepository;
 import com.capsuleai.personalcontext.application.ports.OptionalContextRepository;
 import com.capsuleai.personalcontext.application.ports.PersonalContextTransactions;
 import com.capsuleai.personalcontext.application.ports.PreferenceProfileRepository;
@@ -67,5 +71,22 @@ public class PersonalContextConfiguration {
                                                               PersonalContextTransactions personalContextTransactions,
                                                               Clock clock) {
         return new ReviseOptionalContextService(optionalContextRepository, personalContextTransactions, clock);
+    }
+
+    @Bean
+    AppPreferencesRepository appPreferencesRepository(JdbcClient jdbcClient) {
+        return new JdbcAppPreferencesRepository(jdbcClient);
+    }
+
+    @Bean
+    ViewAppPreferencesService viewAppPreferencesService(AppPreferencesRepository appPreferencesRepository) {
+        return new ViewAppPreferencesService(appPreferencesRepository);
+    }
+
+    @Bean
+    ReviseAppPreferencesService reviseAppPreferencesService(AppPreferencesRepository appPreferencesRepository,
+                                                            PersonalContextTransactions personalContextTransactions,
+                                                            Clock clock) {
+        return new ReviseAppPreferencesService(appPreferencesRepository, personalContextTransactions, clock);
     }
 }

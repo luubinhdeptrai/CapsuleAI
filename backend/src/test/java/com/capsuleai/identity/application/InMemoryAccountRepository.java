@@ -42,7 +42,8 @@ final class InMemoryAccountRepository implements AccountRepository {
                 account.id(), account.email(), newPasswordHash, account.displayName(), account.createdAt()));
     }
 
-    synchronized Optional<Account> findById(UUID accountId) {
+    @Override
+    public synchronized Optional<Account> findById(UUID accountId) {
         return accountsByEmail.values().stream().filter(account -> account.id().equals(accountId)).findFirst();
     }
 

@@ -1,5 +1,7 @@
 package com.capsuleai.wardrobe.adapter.in.web;
 
+import com.capsuleai.wardrobe.application.ExtendedWardrobeSearchService.ExtendedSearchPage;
+import com.capsuleai.wardrobe.application.WardrobeExtendedSearchCriteria;
 import com.capsuleai.wardrobe.application.WardrobeSearchCriteria;
 import com.capsuleai.wardrobe.application.WardrobeSearchPage;
 import java.util.List;
@@ -22,5 +24,13 @@ public record WardrobeResponse(List<GarmentSummaryResponse> garments, String nex
                 .orElse(null);
         return new WardrobeResponse(page.garments().stream().map(GarmentSummaryResponse::from).toList(), nextCursor,
                 page.resultState().name(), WardrobeConditionsResponse.from(criteria));
+    }
+
+    static WardrobeResponse fromExtended(ExtendedSearchPage page, WardrobeExtendedSearchCriteria criteria) {
+        String nextCursor = page.nextOffset().isPresent()
+                ? WardrobeExtendedSearchRequest.encodeCursor(page.nextOffset().getAsInt(), criteria.fingerprint())
+                : null;
+        return new WardrobeResponse(page.garments().stream().map(GarmentSummaryResponse::from).toList(), nextCursor,
+                page.resultState().name(), WardrobeConditionsResponse.from(criteria.base()));
     }
 }

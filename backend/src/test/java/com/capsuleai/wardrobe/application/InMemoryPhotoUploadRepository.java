@@ -122,6 +122,17 @@ final class InMemoryPhotoUploadRepository implements PhotoUploadRepository {
     }
 
     @Override
+    public synchronized boolean detachAndDiscard(UUID photoUploadId, UUID garmentId, Instant discardedAt) {
+        Row row = rows.get(photoUploadId);
+        if (row == null || row.upload.status() != PhotoUploadStatus.ATTACHED
+                || !garmentId.equals(row.upload.garmentId())) {
+            return false;
+        }
+        discard(row, discardedAt);
+        return true;
+    }
+
+    @Override
     public synchronized int expireDue(Instant now, Duration inFlightFence, int limit) {
         List<Row> due = rows.values().stream()
                 .filter(row -> (row.upload.status() == PhotoUploadStatus.RECEIVING
